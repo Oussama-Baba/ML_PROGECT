@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ u.name }}{% endblock %}
+{% block heading %}{{ t('User management') }}{% endblock %}
+{% block content %}
+{% set level_text = {'low': 'Low risk', 'moderate': 'Moderate risk', 'high': 'High risk'} %}
+<a href="{{ url_for('admin.users') }}" class="small"><i class="bi bi-arrow-left"></i> {{ t('All users') }}</a>
+<div class="row g-3 mt-1">
+  <div class="col-lg-4">
+    <div class="card p-4 mb-3">
+      <div class="d-flex align-items-center gap-3 mb-3"><span class="avatar" style="width:56px;height:56px;font-size:1.2rem">{{ u.initials }}</span>
+        <div><h5 class="fw-bold mb-0">{{ u.name }}</h5><div class="small text-muted-2">{{ u.email }}</div></div></div>
+      <table class="table table-sm small">
+        <tr><td class="text-muted-2">{{ t('Role') }}</td><td>{{ t('Administrator') if u.is_admin else t('Student') }}</td></tr>
+        <tr><td class="text-muted-2">{{ t('Status') }}</td><td>{{ t('Active') if u.active else t('Disabled') }}</td></tr>
+        <tr><td class="text-muted-2">{{ t('University') }}</td><td>{{ u.university or '—' }}</td></tr>
+        <tr><td class="text-muted-2">{{ t('Degree') }}</td><td>{{ u.degree or '—' }}</td></tr>
+        <tr><td class="text-muted-2">{{ t('Gender') }} / {{ t('Age') }}</td><td>{{ t(u.gender) if u.gender else '—' }} / {{ u.age or '—' }}</td></tr>
+        <tr><td class="text-muted-2">{{ t('Phone') }}</td><td>{{ u.phone or '—' }}</td></tr>
+        <tr><td class="text-muted-2">{{ t('Joined') }}</td><td>{{ u.created_at|dt }}</td></tr>
+        <tr><td class="text-muted-2">{{ t('Last login') }}</td><td>{{ u.last_login|dt }}</td></tr>
+        <tr><td class="text-muted-2">{{ t('Save my results') }}</td><td>{{ t('Yes') if u.save_history else t('No') }}</td></tr>
+      </table>
+    </div>
+    {% if u.id != current_user.id %}
+    <div class="card p-3">
+      <h6 class="fw-bold">{{ t('Actions') }}</h6>
+      {% for action, icon, label, cls in [('toggle', 'bi-toggle-on', 'Disable account' if u.active else 'Enable account', 'btn-outline-secondary'), ('role', 'bi-shield', 'Make student' if u.is_admin else 'Make administrator', 'btn-outline-secondary')] %}
+        <form method="post" class="mb-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ action }}">
+          <button class="btn btn-sm {{ cls }} w-100"><i class="bi {{ icon }}"></i> {{ t(label) }}</button></form>
+      {% endfor %}
+      <form method="post" class="d-flex gap-2 mb-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reset_password">
+        <input class="form-control form-control-sm" name="password" placeholder="{{ t('New password') }}" minlength="8" required><button class="btn btn-sm btn-outline-secondary text-nowrap">{{ t('Reset') }}</button></form>
+      <form method="post" onsubmit="return confirm({{ t('Delete this account and all its results? This cannot be undone.')|tojson }})"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete">
+        <button class="btn btn-sm btn-outline-danger w-100"><i class="bi bi-trash"></i> {{ t('Delete account') }}</button></form>
+    </div>
+    {% endif %}
+  </div>
+  <div class="col-lg-8">
+    {% if chart|length > 1 %}
+    <div class="card mb-3"><div class="card-header">{{ t('Risk over time') }}</div><div class="card-body"><div class="chart-box sm"><canvas id="trend"></canvas></div></div></div>
+    {% endif %}
+    <div class="card"><div class="card-header">{{ t('Prediction history') }} ({{ preds|length }})</div><div class="table-scroll"><table class="table align-middle">
+      <thead><tr><th>{{ t('Date') }}</th><th>{{ t('Risk') }}</th><th>{{ t('Level') }}</th><th>{{ t('Suicidal thoughts') }}</th><th>{{ t('Reviewed') }}</th><th></th></tr></thead>
+      <tbody>{% for p in preds %}<tr>
+        <td class="small">{{ p.created_at|dt }}</td><td><b class="level-{{ p.level }}">{{ (p.probability * 100)|round|int }}%</b></td>
+        <td><span class="badge rounded-pill bg-level-{{ p.level }}">{{ t(level_text[p.level]) }}</span></td>
+        <td>{{ t(p.inputs.suicidal_thoughts) }}</td><td>{% if p.level == 'high' %}{{ t('Yes') if p.reviewed else t('No') }}{% else %}—{% endif %}</td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('student.result', pid=p.id) }}"><i class="bi bi-eye"></i></a></td>
+      </tr>{% else %}<tr><td colspan="6" class="text-center text-muted-2 py-4">{{ t('No predictions yet.') }}</td></tr>{% endfor %}</tbody>
+    </table></div></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if chart|length > 1 %}
+<script>
+const hist = {{ chart|tojson }};
+new Chart(trend, { type: 'line', data: { labels: hist.map(h => h.date), datasets: [{ data: hist.map(h => h.prob), borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,.12)', fill: true, tension: .35 }] }, options: { plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 100 } } } });
+</script>
+{% endif %}
+{% endblock %}

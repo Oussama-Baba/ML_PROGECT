@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit",
+      "Write",
+      "PowerShell(python *)",
+      "PowerShell(pip *)",
+      "PowerShell(py *)"
+    ]
+  }
+}

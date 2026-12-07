@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Log in') if mode == 'login' else t('Create account') }}{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+  <div class="auth-side">
+    <a class="brand text-white mb-4" href="{{ url_for('main.home') }}"><span class="brand-logo" style="background:rgba(255,255,255,.2)"><i class="bi bi-heart-pulse"></i></span>MindScope</a>
+    <h2 class="fw-bold">{{ t('Your mental health matters as much as your grades.') }}</h2>
+    <p class="opacity-75">{{ t('Create a free account to save your results, follow your progress and get personal advice.') }}</p>
+    <ul class="list-unstyled mt-3">
+      {% for i, txt in [('bi-shield-lock', 'Private: only you and the support team see your results'), ('bi-graph-up', 'Follow your risk over time'), ('bi-sliders', 'What-if simulator and personal advice')] %}
+        <li class="mb-2"><i class="bi {{ i }} me-2"></i>{{ t(txt) }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  <div class="d-flex align-items-center justify-content-center p-4">
+    <div style="width:100%;max-width:420px">
+      <div class="d-flex justify-content-end gap-2 mb-4">
+        {% for code, name in languages.items() %}<a class="btn btn-sm {{ 'btn-brand' if code == lang else 'btn-outline-secondary' }}" href="{{ url_for('main.set_lang', code=code, next=request.full_path) }}">{{ code|upper }}</a>{% endfor %}
+        <button class="btn btn-sm btn-outline-secondary" onclick="toggleTheme()"><i class="theme-icon bi {{ 'bi-sun' if theme == 'dark' else 'bi-moon-stars' }}"></i></button>
+      </div>
+      <ul class="nav nav-pills nav-justified mb-4">
+        <li class="nav-item"><a class="nav-link {% if mode == 'login' %}active{% endif %}" href="{{ url_for('auth.login') }}">{{ t('Log in') }}</a></li>
+        <li class="nav-item"><a class="nav-link {% if mode == 'register' %}active{% endif %}" href="{{ url_for('auth.register') }}">{{ t('Create account') }}</a></li>
+      </ul>
+      {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, msg in msgs %}<div class="alert alert-{{ 'info' if cat == 'message' else cat }} small">{{ t(msg) }}</div>{% endfor %}{% endwith %}
+
+      {% if mode == 'login' %}
+        <h3 class="fw-bold">{{ t('Welcome back') }}</h3>
+        <p class="text-muted-2">{{ t('Log in as a student or an administrator.') }}</p>
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3"><label class="form-label">{{ t('Email') }}</label><input type="email" class="form-control form-control-lg" name="email" required autofocus></div>
+          <div class="mb-3"><label class="form-label">{{ t('Password') }}</label><input type="password" class="form-control form-control-lg" name="password" required></div>
+          <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="remember" id="remember"><label class="form-check-label" for="remember">{{ t('Remember me') }}</label></div>
+          <button class="btn btn-brand btn-lg w-100">{{ t('Log in') }}</button>
+        </form>
+      {% else %}
+        <h3 class="fw-bold">{{ t('Create your account') }}</h3>
+        <p class="text-muted-2">{{ t('Free, and it takes 30 seconds.') }}</p>
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3"><label class="form-label">{{ t('Full name') }}</label><input class="form-control" name="name" value="{{ form.get('name', '') }}" required></div>
+          <div class="mb-3"><label class="form-label">{{ t('Email') }}</label><input type="email" class="form-control" name="email" value="{{ form.get('email', '') }}" required></div>
+          <div class="mb-3"><label class="form-label">{{ t('University') }} <span class="text-muted-2 small">({{ t('optional') }})</span></label><input class="form-control" name="university" value="{{ form.get('university', '') }}"></div>
+          <div class="row g-2 mb-1">
+            <div class="col"><label class="form-label">{{ t('Password') }}</label><input type="password" class="form-control" name="password" minlength="8" required></div>
+            <div class="col"><label class="form-label">{{ t('Confirm') }}</label><input type="password" class="form-control" name="confirm" required></div>
+          </div>
+          <div class="form-text mb-3">{{ t('At least 8 characters, with letters and numbers.') }}</div>
+          <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="consent" id="consent" required><label class="form-check-label small" for="consent">{{ t('I understand this is a screening tool, not a diagnosis, and that the support team can see high-risk results to offer help.') }}</label></div>
+          <button class="btn btn-brand btn-lg w-100">{{ t('Create account') }}</button>
+        </form>
+      {% endif %}
+      <p class="text-center mt-4 small"><a href="{{ url_for('student.questionnaire') }}">{{ t('Continue as a guest') }} <i class="bi bi-arrow-right"></i></a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

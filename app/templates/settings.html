@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Settings') }}{% endblock %}
+{% block heading %}{{ t('Settings') }}{% endblock %}
+{% block content %}
+{% set u = current_user %}
+<h3 class="page-title">{{ t('Settings') }}</h3>
+<p class="page-sub">{{ t('Language, privacy and application preferences.') }}</p>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <form method="post" class="card h-100">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="user">
+      <div class="card-header"><i class="bi bi-person-gear"></i> {{ t('My preferences') }}</div>
+      <div class="card-body">
+        <h6 class="fw-bold"><i class="bi bi-translate"></i> {{ t('Language') }}</h6>
+        <div class="choice-group mb-4">
+          {% for code, name in languages.items() %}
+            <input type="radio" name="language" id="lang_{{ code }}" value="{{ code }}" {% if u.language == code %}checked{% endif %}><label for="lang_{{ code }}">{{ name }}</label>
+          {% endfor %}
+        </div>
+        <h6 class="fw-bold"><i class="bi bi-palette"></i> {{ t('Appearance') }}</h6>
+        <div class="choice-group mb-4">
+          <input type="radio" name="theme" id="th_light" value="light" {% if u.theme != 'dark' %}checked{% endif %}><label for="th_light"><i class="bi bi-sun"></i> {{ t('Light') }}</label>
+          <input type="radio" name="theme" id="th_dark" value="dark" {% if u.theme == 'dark' %}checked{% endif %}><label for="th_dark"><i class="bi bi-moon-stars"></i> {{ t('Dark') }}</label>
+        </div>
+        <h6 class="fw-bold"><i class="bi bi-shield-lock"></i> {{ t('Privacy') }}</h6>
+        <div class="form-check form-switch mb-2">
+          <input class="form-check-input" type="checkbox" role="switch" name="save_history" id="save_history" {% if u.save_history %}checked{% endif %}>
+          <label class="form-check-label" for="save_history"><b>{{ t('Save my results') }}</b><br><span class="small text-muted-2">{{ t('Off: results are shown once and never stored, and the support team does not see them.') }}</span></label>
+        </div>
+        <div class="form-check form-switch mb-3">
+          <input class="form-check-input" type="checkbox" role="switch" name="share_anonymous" id="share_anonymous" {% if u.share_anonymous %}checked{% endif %}>
+          <label class="form-check-label" for="share_anonymous"><b>{{ t('Share anonymous answers for research') }}</b><br><span class="small text-muted-2">{{ t('Helps improve the model. Your name and email are never shared.') }}</span></label>
+        </div>
+        <div class="alert alert-light border small mb-0"><i class="bi bi-info-circle"></i> {{ t('You can delete your history in Prediction history, or your whole account in My profile.') }}</div>
+      </div>
+      <div class="card-footer bg-transparent"><button class="btn btn-brand"><i class="bi bi-check2"></i> {{ t('Save settings') }}</button></div>
+    </form>
+  </div>
+
+  {% if app_settings %}
+  <div class="col-lg-6">
+    <form method="post" action="{{ url_for('admin.app_settings') }}" class="card h-100">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="card-header"><i class="bi bi-sliders"></i> {{ t('Application settings') }} <span class="badge text-bg-primary ms-1">{{ t('Admin') }}</span></div>
+      <div class="card-body">
+        <label class="form-label fw-semibold">{{ t('High-risk threshold') }}: <span id="thOut">{{ app_settings.high_risk_threshold }}</span></label>
+        <input type="range" class="form-range" name="high_risk_threshold" min="0.4" max="0.95" step="0.05" value="{{ app_settings.high_risk_threshold }}" oninput="thOut.textContent=(+this.value).toFixed(2)">
+        <div class="form-text mb-3">{{ t('Predictions at or above this probability are marked high risk and appear in admin alerts.') }}</div>
+        <div class="form-check form-switch mb-3">
+          <input class="form-check-input" type="checkbox" role="switch" name="allow_registration" id="allow_registration" {% if app_settings.allow_registration == '1' %}checked{% endif %}>
+          <label class="form-check-label" for="allow_registration">{{ t('Allow new students to register') }}</label>
+        </div>
+        <label class="form-label fw-semibold">{{ t('Help message shown on high-risk results') }}</label>
+        <textarea class="form-control mb-1" name="helpline" rows="3">{{ app_settings.helpline }}</textarea>
+        <div class="form-text mb-3">{{ t('Add your local helpline numbers and campus counseling contacts.') }}</div>
+        <label class="form-label fw-semibold">{{ t('Support email') }}</label>
+        <input type="email" class="form-control" name="support_email" value="{{ app_settings.support_email }}">
+      </div>
+      <div class="card-footer bg-transparent"><button class="btn btn-brand"><i class="bi bi-check2"></i> {{ t('Save application settings') }}</button></div>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

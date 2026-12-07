@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Dashboard') }}{% endblock %}
+{% block heading %}{{ t('Dashboard') }}{% endblock %}
+{% macro stat(icon, value, label, color=None) %}
+  <div class="col-sm-6 col-xl-3"><div class="card stat-card h-100">
+    <div class="stat-icon" {% if color %}style="background:{{ color }}1a;color:{{ color }}"{% endif %}><i class="bi {{ icon }}"></i></div>
+    <div><div class="stat-value">{{ value }}</div><div class="stat-label">{{ t(label) }}</div></div>
+  </div></div>
+{% endmacro %}
+{% block content %}
+{% set o = stats.overview %}
+{% set level_text = {'low': 'Low risk', 'moderate': 'Moderate risk', 'high': 'High risk'} %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+  <div><h3 class="page-title">{{ t('Dashboard') }}</h3><p class="page-sub">{{ t('Overall statistics and key indicators.') }}</p></div>
+  {% if current_user.is_admin %}<a href="{{ url_for('admin.report_pdf', kind='full') }}" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-pdf"></i> {{ t('Full report') }}</a>{% endif %}
+</div>
+
+{% if activity %}
+  <h6 class="text-muted-2 text-uppercase small fw-bold mb-2">{{ t('Application') }}</h6>
+  <div class="row g-3 mb-4">
+    {{ stat('bi-people', activity.students, 'Registered students') }}
+    {{ stat('bi-ui-checks', activity.predictions, 'Predictions made', '#06b6d4') }}
+    {{ stat('bi-exclamation-triangle', activity.unreviewed, 'High-risk alerts to review', '#dc2626') }}
+    {{ stat('bi-activity', activity.avg_prob ~ '%', 'Average predicted risk', '#d97706') }}
+  </div>
+{% elif mine %}
+  <div class="card p-3 mb-4">
+    <div class="d-flex flex-wrap align-items-center gap-3">
+      <div class="stat-icon"><i class="bi bi-person-heart"></i></div>
+      {% if mine.last %}
+        <div><div class="stat-label">{{ t('Your latest result') }} · {{ mine.last.created_at|dt }}</div>
+          <div class="fw-bold fs-5"><span class="level-{{ mine.last.level }}">{{ (mine.last.probability * 100)|round|int }}%</span> — {{ t(level_text[mine.last.level]) }}</div></div>
+        <a href="{{ url_for('student.result', pid=mine.last.id) }}" class="btn btn-outline-secondary ms-auto">{{ t('View') }}</a>
+        <a href="{{ url_for('student.questionnaire') }}" class="btn btn-brand">{{ t('New test') }}</a>
+      {% else %}
+        <div><div class="fw-bold">{{ t('Take your first test') }}</div><div class="stat-label">{{ t('Compare yourself with 27,000+ students.') }}</div></div>
+        <a href="{{ url_for('student.questionnaire') }}" class="btn btn-brand ms-auto">{{ t('Take the test') }}</a>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+
+<h6 class="text-muted-2 text-uppercase small fw-bold mb-2">{{ t('Dataset') }}</h6>
+<div class="row g-3 mb-3">
+  {{ stat('bi-database', '{:,}'.format(o.total), 'Students in the dataset') }}
+  {{ stat('bi-activity', o.rate ~ '%', 'Depression rate', '#dc2626') }}
+  {{ stat('bi-exclamation-diamond', o.pct_suicidal ~ '%', 'Reported suicidal thoughts', '#d97706') }}
+  {{ stat('bi-bullseye', ((meta.models[meta.active].metrics.accuracy * 100)|round(1) ~ '%') if meta else '—', 'Model accuracy', '#16a34a') }}
+  {{ stat('bi-moon-stars', o.avg_sleep ~ ' h', 'Average sleep', '#7c3aed') }}
+  {{ stat('bi-mortarboard', o.avg_cgpa, 'Average CGPA', '#06b6d4') }}
+  {{ stat('bi-hourglass-split', o.avg_study_hours ~ ' h', 'Study hours per day') }}
+  {{ stat('bi-diagram-2', o.pct_family ~ '%', 'Family history of mental illness', '#db2777') }}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">{{ t('Class balance') }}</div><div class="card-body"><div class="chart-box"><canvas id="balance"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">{{ t('Depression rate by sleep') }}</div><div class="card-body"><div class="chart-box"><canvas id="sleep"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">{{ t('Depression rate by academic pressure') }}</div><div class="card-body"><div class="chart-box"><canvas id="pressure"></canvas></div></div></div></div>
+  {% if activity %}
+    <div class="col-lg-8"><div class="card h-100"><div class="card-header">{{ t('Predictions in the last 14 days') }}</div><div class="card-body"><div class="chart-box"><canvas id="perday"></canvas></div></div></div></div>
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header">{{ t('Predicted risk levels') }}</div><div class="card-body"><div class="chart-box"><canvas id="levels"></canvas></div></div></div></div>
+    <div class="col-12"><div class="card">
+      <div class="card-header d-flex justify-content-between"><span>{{ t('Latest predictions') }}</span><a href="{{ url_for('admin.users', tab='alerts') }}" class="small">{{ t('High-risk alerts') }} →</a></div>
+      <div class="table-scroll"><table class="table align-middle">
+        <thead><tr><th>{{ t('Date') }}</th><th>{{ t('Student') }}</th><th>{{ t('Risk') }}</th><th>{{ t('Level') }}</th><th>{{ t('Model') }}</th></tr></thead>
+        <tbody>{% for p in activity.recent %}
+          <tr><td>{{ p.created_at|dt }}</td><td>{% if p.user %}<a href="{{ url_for('admin.user_detail', uid=p.user.id) }}">{{ p.user.name }}</a>{% else %}—{% endif %}</td>
+            <td><b class="level-{{ p.level }}">{{ (p.probability * 100)|round|int }}%</b></td><td><span class="badge rounded-pill bg-level-{{ p.level }}">{{ t(level_text[p.level]) }}</span></td><td class="small text-muted-2">{{ p.model_name }}</td></tr>
+        {% else %}<tr><td colspan="5" class="text-center text-muted-2 py-4">{{ t('No predictions yet.') }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </div></div>
+  {% endif %}
+  <div class="col-12"><div class="card"><div class="card-header">{{ t('Factors most linked to depression (correlation)') }}</div><div class="card-body"><div class="chart-box"><canvas id="corr"></canvas></div></div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const S = {{ stats|tojson }};
+const tr = {{ {'Depressed': t('Depressed'), 'Not depressed': t('Not depressed')}|tojson }};
+new Chart(balance, { type: 'doughnut', data: { labels: S.class_balance.labels.map(l => tr[l]), datasets: [{ data: S.class_balance.values, backgroundColor: ['#dc2626', '#16a34a'], borderWidth: 0 }] }, options: { cutout: '65%', plugins: { legend: { position: 'bottom' } } } });
+rateChart('sleep', S.rate_by.sleep_duration.labels.map(l => l.replace(' hours', 'h').replace('Less than ', '<').replace('More than ', '>')), S.rate_by.sleep_duration.rate);
+rateChart('pressure', S.rate_by.academic_pressure.labels, S.rate_by.academic_pressure.rate);
+const ct = S.correlation.target;
+new Chart(corr, { type: 'bar', data: { labels: ct.map(c => tl(c.label)), datasets: [{ data: ct.map(c => c.value), backgroundColor: ct.map(c => c.value > 0 ? '#dc2626' : '#16a34a'), borderRadius: 6 }] },
+  options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { min: -0.6, max: 0.6 } } } });
+{% if activity %}
+const A = {{ {'per_day': activity.per_day, 'levels': activity.levels}|tojson }};
+new Chart(perday, { type: 'bar', data: { labels: A.per_day.labels, datasets: [{ data: A.per_day.values, backgroundColor: '#4f46e5', borderRadius: 6 }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
+new Chart(levels, { type: 'doughnut', data: { labels: {{ [t('Low'), t('Moderate'), t('High')]|tojson }}, datasets: [{ data: A.levels.values, backgroundColor: ['#16a34a', '#d97706', '#dc2626'], borderWidth: 0 }] }, options: { cutout: '65%', plugins: { legend: { position: 'bottom' } } } });
+{% endif %}
+</script>
+{% endblock %}

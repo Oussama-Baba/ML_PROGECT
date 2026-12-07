@@ -1,0 +1,1009 @@
+{
+  "trained_at": "2026-11-30T06:38:13",
+  "train_rows": 22294,
+  "test_rows": 5574,
+  "cleaning": {
+    "rows_before": 27901,
+    "removed_others": 30,
+    "removed_missing": 3,
+    "removed_duplicates": 0,
+    "rows_after": 27868
+  },
+  "models": {
+    "logreg": {
+      "name": "Logistic Regression",
+      "metrics": {
+        "accuracy": 0.8574,
+        "precision": 0.8658,
+        "recall": 0.8952,
+        "f1": 0.8803,
+        "roc_auc": 0.9245
+      },
+      "confusion_matrix": [
+        [
+          1857,
+          453
+        ],
+        [
+          342,
+          2922
+        ]
+      ],
+      "roc": {
+        "fpr": [
+          0.0,
+          0.0039,
+          0.0091,
+          0.013,
+          0.0173,
+          0.0221,
+          0.0281,
+          0.032,
+          0.039,
+          0.0433,
+          0.0498,
+          0.0541,
+          0.0589,
+          0.0649,
+          0.0693,
+          0.0749,
+          0.0788,
+          0.0853,
+          0.0926,
+          0.0974,
+          0.1026,
+          0.1091,
+          0.116,
+          0.1216,
+          0.1277,
+          0.1329,
+          0.1394,
+          0.1455,
+          0.1524,
+          0.1584,
+          0.1658,
+          0.1745,
+          0.184,
+          0.1887,
+          0.197,
+          0.2056,
+          0.216,
+          0.2303,
+          0.2372,
+          0.2498,
+          0.2593,
+          0.2667,
+          0.2805,
+          0.2952,
+          0.3113,
+          0.3316,
+          0.3476,
+          0.3623,
+          0.3848,
+          0.4022,
+          0.416,
+          0.4398,
+          0.4697,
+          0.5017,
+          0.5316,
+          0.5515,
+          0.6229,
+          0.6749,
+          0.7965,
+          1.0
+        ],
+        "tpr": [
+          0.0,
+          0.197,
+          0.2963,
+          0.3768,
+          0.4467,
+          0.4957,
+          0.5218,
+          0.5493,
+          0.587,
+          0.6143,
+          0.6376,
+          0.6526,
+          0.6774,
+          0.689,
+          0.6991,
+          0.7108,
+          0.7203,
+          0.731,
+          0.7436,
+          0.7567,
+          0.7681,
+          0.7834,
+          0.7963,
+          0.807,
+          0.8165,
+          0.8266,
+          0.8352,
+          0.8434,
+          0.8511,
+          0.8594,
+          0.8658,
+          0.8716,
+          0.8793,
+          0.8873,
+          0.8955,
+          0.901,
+          0.9075,
+          0.9105,
+          0.9167,
+          0.9203,
+          0.9243,
+          0.9295,
+          0.9347,
+          0.939,
+          0.9424,
+          0.9482,
+          0.9522,
+          0.9562,
+          0.9605,
+          0.9654,
+          0.9694,
+          0.9724,
+          0.9761,
+          0.9801,
+          0.9835,
+          0.9868,
+          0.9908,
+          0.9936,
+          0.9966,
+          1.0
+        ]
+      },
+      "importance": [
+        {
+          "feature": "Suicidal thoughts",
+          "key": "suicidal_thoughts",
+          "value": 0.1093
+        },
+        {
+          "feature": "Academic pressure",
+          "key": "academic_pressure",
+          "value": 0.0846
+        },
+        {
+          "feature": "Financial stress",
+          "key": "financial_stress",
+          "value": 0.0422
+        },
+        {
+          "feature": "Age",
+          "key": "age",
+          "value": 0.0171
+        },
+        {
+          "feature": "Study hours per day",
+          "key": "study_hours",
+          "value": 0.0107
+        },
+        {
+          "feature": "Dietary habits",
+          "key": "diet_score",
+          "value": 0.0103
+        },
+        {
+          "feature": "Sleep duration",
+          "key": "sleep_hours",
+          "value": 0.0017
+        },
+        {
+          "feature": "Study satisfaction",
+          "key": "study_satisfaction",
+          "value": 0.0016
+        },
+        {
+          "feature": "CGPA",
+          "key": "cgpa",
+          "value": 0.001
+        },
+        {
+          "feature": "Family history of mental illness",
+          "key": "family_history",
+          "value": 0.0004
+        },
+        {
+          "feature": "Gender",
+          "key": "gender_male",
+          "value": -0.0001
+        },
+        {
+          "feature": "Degree level",
+          "key": "degree_level",
+          "value": -0.0004
+        }
+      ],
+      "train_time": 0.11
+    },
+    "tree": {
+      "name": "Decision Tree",
+      "metrics": {
+        "accuracy": 0.8369,
+        "precision": 0.8468,
+        "recall": 0.8808,
+        "f1": 0.8635,
+        "roc_auc": 0.9047
+      },
+      "confusion_matrix": [
+        [
+          1790,
+          520
+        ],
+        [
+          389,
+          2875
+        ]
+      ],
+      "roc": {
+        "fpr": [
+          0.0,
+          0.003,
+          0.0121,
+          0.0203,
+          0.0229,
+          0.0273,
+          0.0381,
+          0.0459,
+          0.0563,
+          0.0593,
+          0.0671,
+          0.0719,
+          0.0814,
+          0.0879,
+          0.0931,
+          0.1061,
+          0.1169,
+          0.1242,
+          0.1286,
+          0.139,
+          0.1528,
+          0.1628,
+          0.1684,
+          0.1736,
+          0.1818,
+          0.1866,
+          0.1957,
+          0.2039,
+          0.2121,
+          0.2186,
+          0.2307,
+          0.2446,
+          0.2632,
+          0.2723,
+          0.29,
+          0.2978,
+          0.3048,
+          0.3247,
+          0.3416,
+          0.3485,
+          0.3558,
+          0.3818,
+          0.3961,
+          0.4,
+          0.4212,
+          0.4506,
+          0.4788,
+          0.5039,
+          0.5216,
+          0.5355,
+          0.5541,
+          0.5706,
+          0.5996,
+          0.6455,
+          0.6792,
+          0.7,
+          0.7368,
+          0.8563,
+          0.9043,
+          1.0
+        ],
+        "tpr": [
+          0.0,
+          0.0662,
+          0.2644,
+          0.3241,
+          0.3661,
+          0.3915,
+          0.5015,
+          0.5239,
+          0.602,
+          0.6195,
+          0.6553,
+          0.6636,
+          0.6808,
+          0.693,
+          0.7047,
+          0.7237,
+          0.7423,
+          0.7552,
+          0.7662,
+          0.784,
+          0.8018,
+          0.8168,
+          0.8263,
+          0.8358,
+          0.8441,
+          0.8483,
+          0.8542,
+          0.8649,
+          0.8732,
+          0.8778,
+          0.8842,
+          0.894,
+          0.9001,
+          0.9026,
+          0.9108,
+          0.9145,
+          0.9182,
+          0.9274,
+          0.9326,
+          0.9357,
+          0.939,
+          0.9479,
+          0.951,
+          0.9519,
+          0.9589,
+          0.9651,
+          0.97,
+          0.9733,
+          0.9764,
+          0.9786,
+          0.9801,
+          0.9816,
+          0.985,
+          0.9887,
+          0.9896,
+          0.9908,
+          0.9914,
+          0.9945,
+          0.9954,
+          1.0
+        ]
+      },
+      "importance": [
+        {
+          "feature": "Suicidal thoughts",
+          "key": "suicidal_thoughts",
+          "value": 0.1221
+        },
+        {
+          "feature": "Academic pressure",
+          "key": "academic_pressure",
+          "value": 0.098
+        },
+        {
+          "feature": "Financial stress",
+          "key": "financial_stress",
+          "value": 0.0444
+        },
+        {
+          "feature": "Dietary habits",
+          "key": "diet_score",
+          "value": 0.0108
+        },
+        {
+          "feature": "Age",
+          "key": "age",
+          "value": 0.0081
+        },
+        {
+          "feature": "Study hours per day",
+          "key": "study_hours",
+          "value": 0.0079
+        },
+        {
+          "feature": "Sleep duration",
+          "key": "sleep_hours",
+          "value": 0.0012
+        },
+        {
+          "feature": "Family history of mental illness",
+          "key": "family_history",
+          "value": 0.0003
+        },
+        {
+          "feature": "Degree level",
+          "key": "degree_level",
+          "value": -0.0001
+        },
+        {
+          "feature": "Gender",
+          "key": "gender_male",
+          "value": -0.0003
+        },
+        {
+          "feature": "Study satisfaction",
+          "key": "study_satisfaction",
+          "value": -0.0015
+        },
+        {
+          "feature": "CGPA",
+          "key": "cgpa",
+          "value": -0.0019
+        }
+      ],
+      "train_time": 0.1
+    },
+    "forest": {
+      "name": "Random Forest",
+      "metrics": {
+        "accuracy": 0.848,
+        "precision": 0.8577,
+        "recall": 0.8879,
+        "f1": 0.8725,
+        "roc_auc": 0.9209
+      },
+      "confusion_matrix": [
+        [
+          1829,
+          481
+        ],
+        [
+          366,
+          2898
+        ]
+      ],
+      "roc": {
+        "fpr": [
+          0.0,
+          0.0039,
+          0.0087,
+          0.013,
+          0.0177,
+          0.0221,
+          0.0273,
+          0.0316,
+          0.0364,
+          0.0407,
+          0.0459,
+          0.0511,
+          0.0571,
+          0.0615,
+          0.0667,
+          0.0727,
+          0.0788,
+          0.0848,
+          0.0905,
+          0.0952,
+          0.1035,
+          0.1108,
+          0.1177,
+          0.1242,
+          0.1303,
+          0.1381,
+          0.1437,
+          0.1511,
+          0.1606,
+          0.168,
+          0.1745,
+          0.1805,
+          0.19,
+          0.2017,
+          0.2082,
+          0.2152,
+          0.2303,
+          0.2446,
+          0.2515,
+          0.2597,
+          0.2706,
+          0.2775,
+          0.2926,
+          0.3087,
+          0.3199,
+          0.339,
+          0.3515,
+          0.3714,
+          0.3861,
+          0.4043,
+          0.4264,
+          0.4506,
+          0.4771,
+          0.5065,
+          0.5294,
+          0.5701,
+          0.6212,
+          0.7082,
+          0.8108,
+          1.0
+        ],
+        "tpr": [
+          0.0,
+          0.1991,
+          0.2632,
+          0.3817,
+          0.4108,
+          0.4638,
+          0.4942,
+          0.5175,
+          0.5453,
+          0.5732,
+          0.6057,
+          0.6222,
+          0.6437,
+          0.6664,
+          0.6952,
+          0.7074,
+          0.7203,
+          0.7353,
+          0.7488,
+          0.7632,
+          0.7767,
+          0.7907,
+          0.7984,
+          0.8051,
+          0.8128,
+          0.8232,
+          0.83,
+          0.837,
+          0.8474,
+          0.8548,
+          0.8609,
+          0.8667,
+          0.8732,
+          0.8824,
+          0.8882,
+          0.8949,
+          0.9023,
+          0.9084,
+          0.9139,
+          0.9188,
+          0.9234,
+          0.9295,
+          0.9347,
+          0.9403,
+          0.9445,
+          0.9479,
+          0.9519,
+          0.9559,
+          0.9605,
+          0.9648,
+          0.9684,
+          0.9721,
+          0.9755,
+          0.9792,
+          0.9828,
+          0.9865,
+          0.9905,
+          0.9936,
+          0.9969,
+          1.0
+        ]
+      },
+      "importance": [
+        {
+          "feature": "Suicidal thoughts",
+          "key": "suicidal_thoughts",
+          "value": 0.1231
+        },
+        {
+          "feature": "Academic pressure",
+          "key": "academic_pressure",
+          "value": 0.0834
+        },
+        {
+          "feature": "Financial stress",
+          "key": "financial_stress",
+          "value": 0.0412
+        },
+        {
+          "feature": "Age",
+          "key": "age",
+          "value": 0.0124
+        },
+        {
+          "feature": "Study hours per day",
+          "key": "study_hours",
+          "value": 0.0104
+        },
+        {
+          "feature": "Dietary habits",
+          "key": "diet_score",
+          "value": 0.0102
+        },
+        {
+          "feature": "Study satisfaction",
+          "key": "study_satisfaction",
+          "value": 0.0011
+        },
+        {
+          "feature": "Degree level",
+          "key": "degree_level",
+          "value": 0.0009
+        },
+        {
+          "feature": "Sleep duration",
+          "key": "sleep_hours",
+          "value": 0.0007
+        },
+        {
+          "feature": "CGPA",
+          "key": "cgpa",
+          "value": 0.0003
+        },
+        {
+          "feature": "Family history of mental illness",
+          "key": "family_history",
+          "value": 0.0002
+        },
+        {
+          "feature": "Gender",
+          "key": "gender_male",
+          "value": -0.0002
+        }
+      ],
+      "train_time": 3.31
+    },
+    "gboost": {
+      "name": "Gradient Boosting",
+      "metrics": {
+        "accuracy": 0.8506,
+        "precision": 0.8614,
+        "recall": 0.8876,
+        "f1": 0.8743,
+        "roc_auc": 0.9218
+      },
+      "confusion_matrix": [
+        [
+          1844,
+          466
+        ],
+        [
+          367,
+          2897
+        ]
+      ],
+      "roc": {
+        "fpr": [
+          0.0,
+          0.0035,
+          0.0082,
+          0.0126,
+          0.0169,
+          0.0216,
+          0.0264,
+          0.0316,
+          0.0368,
+          0.0416,
+          0.0468,
+          0.0519,
+          0.0567,
+          0.0623,
+          0.068,
+          0.0727,
+          0.0801,
+          0.0853,
+          0.0913,
+          0.0974,
+          0.1026,
+          0.1078,
+          0.113,
+          0.1173,
+          0.1264,
+          0.1329,
+          0.1398,
+          0.1468,
+          0.1545,
+          0.1628,
+          0.1701,
+          0.1766,
+          0.1848,
+          0.1931,
+          0.2022,
+          0.2108,
+          0.2182,
+          0.2286,
+          0.2398,
+          0.2519,
+          0.2606,
+          0.2727,
+          0.2823,
+          0.2961,
+          0.3074,
+          0.3221,
+          0.339,
+          0.3524,
+          0.3688,
+          0.397,
+          0.4394,
+          0.4567,
+          0.4974,
+          0.5251,
+          0.5472,
+          0.5667,
+          0.6242,
+          0.6944,
+          0.8026,
+          1.0
+        ],
+        "tpr": [
+          0.0,
+          0.1798,
+          0.2638,
+          0.3606,
+          0.402,
+          0.4516,
+          0.5043,
+          0.545,
+          0.5628,
+          0.5892,
+          0.6094,
+          0.6351,
+          0.6526,
+          0.6633,
+          0.6786,
+          0.6942,
+          0.7172,
+          0.7286,
+          0.7411,
+          0.7552,
+          0.769,
+          0.7757,
+          0.7904,
+          0.8033,
+          0.8137,
+          0.8241,
+          0.8312,
+          0.8395,
+          0.8462,
+          0.8514,
+          0.8618,
+          0.8704,
+          0.8765,
+          0.8839,
+          0.8879,
+          0.8928,
+          0.8989,
+          0.9062,
+          0.9105,
+          0.9167,
+          0.9222,
+          0.9277,
+          0.9335,
+          0.9378,
+          0.9427,
+          0.947,
+          0.9507,
+          0.9547,
+          0.9602,
+          0.9645,
+          0.9688,
+          0.9724,
+          0.9764,
+          0.9798,
+          0.9828,
+          0.9871,
+          0.9905,
+          0.9936,
+          0.9969,
+          1.0
+        ]
+      },
+      "importance": [
+        {
+          "feature": "Suicidal thoughts",
+          "key": "suicidal_thoughts",
+          "value": 0.1108
+        },
+        {
+          "feature": "Academic pressure",
+          "key": "academic_pressure",
+          "value": 0.0879
+        },
+        {
+          "feature": "Financial stress",
+          "key": "financial_stress",
+          "value": 0.045
+        },
+        {
+          "feature": "Age",
+          "key": "age",
+          "value": 0.0164
+        },
+        {
+          "feature": "Dietary habits",
+          "key": "diet_score",
+          "value": 0.0122
+        },
+        {
+          "feature": "Study hours per day",
+          "key": "study_hours",
+          "value": 0.0108
+        },
+        {
+          "feature": "Sleep duration",
+          "key": "sleep_hours",
+          "value": 0.003
+        },
+        {
+          "feature": "CGPA",
+          "key": "cgpa",
+          "value": 0.001
+        },
+        {
+          "feature": "Study satisfaction",
+          "key": "study_satisfaction",
+          "value": 0.001
+        },
+        {
+          "feature": "Degree level",
+          "key": "degree_level",
+          "value": 0.0007
+        },
+        {
+          "feature": "Gender",
+          "key": "gender_male",
+          "value": 0.0003
+        },
+        {
+          "feature": "Family history of mental illness",
+          "key": "family_history",
+          "value": -0.0005
+        }
+      ],
+      "train_time": 1.27
+    },
+    "knn": {
+      "name": "K-Nearest Neighbors",
+      "metrics": {
+        "accuracy": 0.8391,
+        "precision": 0.842,
+        "recall": 0.8928,
+        "f1": 0.8666,
+        "roc_auc": 0.9119
+      },
+      "confusion_matrix": [
+        [
+          1763,
+          547
+        ],
+        [
+          350,
+          2914
+        ]
+      ],
+      "roc": {
+        "fpr": [
+          0.0,
+          0.0061,
+          0.0169,
+          0.0299,
+          0.0416,
+          0.0606,
+          0.0835,
+          0.1026,
+          0.1203,
+          0.1437,
+          0.1636,
+          0.1883,
+          0.2108,
+          0.2368,
+          0.2645,
+          0.2853,
+          0.3203,
+          0.3593,
+          0.3957,
+          0.4355,
+          0.4736,
+          0.5238,
+          0.5805,
+          0.6606,
+          0.7615,
+          0.8896,
+          1.0
+        ],
+        "tpr": [
+          0.0,
+          0.1801,
+          0.3532,
+          0.473,
+          0.5671,
+          0.636,
+          0.6961,
+          0.7371,
+          0.7779,
+          0.811,
+          0.8352,
+          0.8572,
+          0.8756,
+          0.8928,
+          0.9096,
+          0.9225,
+          0.9344,
+          0.9455,
+          0.9577,
+          0.9651,
+          0.9727,
+          0.9798,
+          0.9868,
+          0.9905,
+          0.9945,
+          0.9972,
+          1.0
+        ]
+      },
+      "importance": [
+        {
+          "feature": "Suicidal thoughts",
+          "key": "suicidal_thoughts",
+          "value": 0.151
+        },
+        {
+          "feature": "Academic pressure",
+          "key": "academic_pressure",
+          "value": 0.0647
+        },
+        {
+          "feature": "Financial stress",
+          "key": "financial_stress",
+          "value": 0.0374
+        },
+        {
+          "feature": "Dietary habits",
+          "key": "diet_score",
+          "value": 0.0106
+        },
+        {
+          "feature": "Study hours per day",
+          "key": "study_hours",
+          "value": 0.0086
+        },
+        {
+          "feature": "Age",
+          "key": "age",
+          "value": 0.0072
+        },
+        {
+          "feature": "Gender",
+          "key": "gender_male",
+          "value": 0.0048
+        },
+        {
+          "feature": "Study satisfaction",
+          "key": "study_satisfaction",
+          "value": 0.0028
+        },
+        {
+          "feature": "Degree level",
+          "key": "degree_level",
+          "value": 0.0004
+        },
+        {
+          "feature": "CGPA",
+          "key": "cgpa",
+          "value": 0.0
+        },
+        {
+          "feature": "Family history of mental illness",
+          "key": "family_history",
+          "value": -0.0005
+        },
+        {
+          "feature": "Sleep duration",
+          "key": "sleep_hours",
+          "value": -0.001
+        }
+      ],
+      "train_time": 0.03
+    }
+  },
+  "best": "logreg",
+  "active": "logreg",
+  "baseline": {
+    "age": 25.0,
+    "academic_pressure": 3.0,
+    "cgpa": 7.77,
+    "study_satisfaction": 3.0,
+    "sleep_hours": 5.5,
+    "diet_score": 1.0,
+    "study_hours": 8.0,
+    "financial_stress": 3.0,
+    "gender_male": 1.0,
+    "suicidal_thoughts": 1.0,
+    "family_history": 0.0,
+    "degree_level": "Bachelor"
+  }
+}

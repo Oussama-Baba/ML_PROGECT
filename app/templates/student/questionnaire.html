@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Questionnaire') }}{% endblock %}
+{% block heading %}{{ t('Student questionnaire') }}{% endblock %}
+{% macro err(key) %}{% if key in errors %}field-error{% endif %}{% endmacro %}
+{% macro scale(key, label, low, high) %}
+  <div class="mb-4 {{ err(key) }}">
+    <label class="form-label fw-semibold">{{ t(label) }}</label>
+    <div class="scale-group">
+      {% for v in range(1, 6) %}
+        <input type="radio" name="{{ key }}" id="{{ key }}{{ v }}" value="{{ v }}" {% if defaults.get(key)|string in [v|string, v ~ '.0'] %}checked{% endif %} required>
+        <label for="{{ key }}{{ v }}">{{ v }}</label>
+      {% endfor %}
+    </div>
+    <div class="d-flex justify-content-between small text-muted-2 mt-1"><span>{{ t(low) }}</span><span>{{ t(high) }}</span></div>
+  </div>
+{% endmacro %}
+{% macro choice(key, label, options) %}
+  <div class="mb-4 {{ err(key) }}">
+    <label class="form-label fw-semibold">{{ t(label) }}</label>
+    <div class="choice-group">
+      {% for o in options %}
+        <input type="radio" name="{{ key }}" id="{{ key }}_{{ loop.index }}" value="{{ o }}" {% if defaults.get(key) == o %}checked{% endif %} required>
+        <label for="{{ key }}_{{ loop.index }}">{{ t(o) }}</label>
+      {% endfor %}
+    </div>
+  </div>
+{% endmacro %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-xl-8">
+    <h3 class="page-title">{{ t('Student questionnaire') }}</h3>
+    <p class="page-sub">{{ t('Answer honestly. There are no right or wrong answers.') }}
+      {% if not current_user.is_authenticated %}<br><i class="bi bi-incognito"></i> {{ t('You are a guest: your result is not saved.') }} <a href="{{ url_for('auth.login', next=url_for('student.questionnaire')) }}">{{ t('Log in') }}</a>{% endif %}
+    </p>
+    {% if errors %}<div class="alert alert-danger">{{ t('Some answers are missing or invalid. Check the fields in red.') }}</div>{% endif %}
+
+    <div class="step-pills">
+      <div class="step-pill active" data-step="0"><i class="bi bi-person"></i> 1. {{ t('About you') }}</div>
+      <div class="step-pill" data-step="1"><i class="bi bi-book"></i> 2. {{ t('Studies') }}</div>
+      <div class="step-pill" data-step="2"><i class="bi bi-heart"></i> 3. {{ t('Lifestyle and health') }}</div>
+    </div>
+    <div class="progress mb-4" style="height:6px"><div class="progress-bar" id="qProgress" style="width:33%;background:var(--brand)"></div></div>
+
+    <form method="post" id="qForm" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="card p-4">
+        <div class="q-step active">
+          {{ choice('gender', 'Gender', choices.gender) }}
+          <div class="row">
+            <div class="col-md-6 mb-4 {{ err('age') }}">
+              <label class="form-label fw-semibold">{{ t('Age') }}</label>
+              <input type="number" class="form-control" name="age" min="16" max="60" value="{{ defaults.get('age') or '' }}" required>
+            </div>
+            <div class="col-md-6 mb-4 {{ err('cgpa') }}">
+              <label class="form-label fw-semibold">{{ t('CGPA (0-10)') }}</label>
+              <input type="number" class="form-control" name="cgpa" min="0" max="10" step="0.01" value="{{ defaults.get('cgpa') or '' }}" required>
+              <div class="form-text">{{ t('On 20? Divide by 2. On 4? Multiply by 2.5.') }}</div>
+            </div>
+          </div>
+          <div class="mb-2 {{ err('degree') }}">
+            <label class="form-label fw-semibold">{{ t('Current degree') }}</label>
+            <select class="form-select" name="degree" required>
+              <option value="">{{ t('Choose…') }}</option>
+              {% for d in degrees %}<option {% if defaults.get('degree') == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="q-step">
+          {{ scale('academic_pressure', 'Academic pressure', 'Very low', 'Very high') }}
+          {{ scale('study_satisfaction', 'Satisfaction with your studies', 'Not satisfied', 'Very satisfied') }}
+          {{ scale('financial_stress', 'Financial stress', 'Very low', 'Very high') }}
+          <div class="mb-2 {{ err('study_hours') }}">
+            <label class="form-label fw-semibold">{{ t('Study / work hours per day') }}: <span id="hoursOut" class="text-primary">{{ defaults.get('study_hours') if defaults.get('study_hours') is not none and defaults.get('study_hours') != '' else 6 }}</span> h</label>
+            <input type="range" class="form-range" name="study_hours" min="0" max="12" step="1" value="{{ defaults.get('study_hours') if defaults.get('study_hours') is not none and defaults.get('study_hours') != '' else 6 }}" oninput="hoursOut.textContent=this.value">
+          </div>
+        </div>
+
+        <div class="q-step">
+          {{ choice('sleep_duration', 'Average sleep per night', choices.sleep_duration) }}
+          {{ choice('dietary_habits', 'Dietary habits', choices.dietary_habits) }}
+          {{ choice('family_history', 'Family history of mental illness', choices.family_history) }}
+          {{ choice('suicidal_thoughts', 'Have you ever had suicidal thoughts?', choices.suicidal_thoughts) }}
+          <div class="alert alert-light border small mb-0"><i class="bi bi-heart-pulse text-danger"></i> {{ t('If you are having these thoughts right now, please talk to someone today. Help is listed on the result page and on Help & support.') }}</div>
+        </div>
+
+        <div class="d-flex justify-content-between mt-4">
+          <button type="button" class="btn btn-outline-secondary" id="prevBtn" style="visibility:hidden"><i class="bi bi-arrow-left"></i> {{ t('Back') }}</button>
+          <span class="small text-danger align-self-center" id="stepError"></span>
+          <button type="button" class="btn btn-brand" id="nextBtn">{{ t('Next') }} <i class="bi bi-arrow-right"></i></button>
+          <button type="submit" class="btn btn-brand d-none" id="submitBtn"><i class="bi bi-cpu"></i> {{ t('Get my result') }}</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const steps = [...document.querySelectorAll('.q-step')], pills = [...document.querySelectorAll('.step-pill')];
+let cur = 0;
+function stepValid(i) {
+  let ok = true;
+  steps[i].querySelectorAll('input[required], select[required]').forEach(el => {
+    const wrap = el.closest('.mb-4, .mb-2');
+    let valid;
+    if (el.type === 'radio') valid = !!steps[i].querySelector(`input[name="${el.name}"]:checked`);
+    else valid = el.checkValidity() && el.value !== '';
+    if (wrap) wrap.classList.toggle('field-error', !valid);
+    ok = ok && valid;
+  });
+  document.getElementById('stepError').textContent = ok ? '' : {{ t('Answer every question in this step.')|tojson }};
+  return ok;
+}
+function show(i) {
+  cur = i;
+  steps.forEach((s, k) => s.classList.toggle('active', k === i));
+  pills.forEach((p, k) => { p.classList.toggle('active', k === i); p.classList.toggle('done', k < i); });
+  document.getElementById('qProgress').style.width = ((i + 1) / steps.length * 100) + '%';
+  prevBtn.style.visibility = i ? 'visible' : 'hidden';
+  nextBtn.classList.toggle('d-none', i === steps.length - 1);
+  submitBtn.classList.toggle('d-none', i !== steps.length - 1);
+}
+nextBtn.onclick = () => { if (stepValid(cur)) show(cur + 1); };
+prevBtn.onclick = () => show(cur - 1);
+pills.forEach((p, k) => p.onclick = () => { if (k < cur || [...Array(k).keys()].every(stepValid)) show(k); });
+document.getElementById('qForm').addEventListener('submit', e => {
+  for (let i = 0; i < steps.length; i++) if (!stepValid(i)) { e.preventDefault(); show(i); return; }
+  submitBtn.disabled = true; submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> ' + {{ t('Analysing…')|tojson }};
+});
+document.querySelectorAll('input, select').forEach(el => el.addEventListener('change', () => el.closest('.field-error')?.classList.remove('field-error')));
+{% if errors %}
+  {% set first = 0 if errors|select('in', ['gender','age','cgpa','degree'])|list else (1 if errors|select('in', ['academic_pressure','study_satisfaction','financial_stress','study_hours'])|list else 2) %}
+  show({{ first }});
+{% endif %}
+</script>
+{% endblock %}

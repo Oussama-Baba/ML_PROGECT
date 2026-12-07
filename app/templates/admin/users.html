@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ t('User management') }}{% endblock %}
+{% block heading %}{{ t('User management') }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+  <div><h3 class="page-title">{{ t('User management') }}</h3><p class="page-sub">{{ t('Manage users and student accounts, follow high-risk cases and read messages.') }}</p></div>
+  <button class="btn btn-brand" data-bs-toggle="modal" data-bs-target="#createModal"><i class="bi bi-person-plus"></i> {{ t('New account') }}</button>
+</div>
+
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item"><a class="nav-link {% if tab == 'users' %}active{% endif %}" href="?tab=users"><i class="bi bi-people"></i> {{ t('Accounts') }} <span class="badge text-bg-secondary">{{ users|length }}</span></a></li>
+  <li class="nav-item"><a class="nav-link {% if tab == 'alerts' %}active{% endif %}" href="?tab=alerts"><i class="bi bi-exclamation-triangle"></i> {{ t('High-risk alerts') }} {% if alert_count %}<span class="badge text-bg-danger">{{ alert_count }}</span>{% endif %}</a></li>
+  <li class="nav-item"><a class="nav-link {% if tab == 'messages' %}active{% endif %}" href="?tab=messages"><i class="bi bi-envelope"></i> {{ t('Messages') }} {% if unread_messages %}<span class="badge text-bg-danger">{{ unread_messages }}</span>{% endif %}</a></li>
+</ul>
+
+{% if tab == 'users' %}
+<form class="row g-2 mb-3">
+  <input type="hidden" name="tab" value="users">
+  <div class="col-md-6"><input class="form-control" name="q" value="{{ q }}" placeholder="{{ t('Search by name, email or university') }}"></div>
+  <div class="col-md-3"><select class="form-select" name="role"><option value="">{{ t('All roles') }}</option><option value="student" {% if role == 'student' %}selected{% endif %}>{{ t('Students') }}</option><option value="admin" {% if role == 'admin' %}selected{% endif %}>{{ t('Administrators') }}</option></select></div>
+  <div class="col-md-3"><button class="btn btn-outline-secondary w-100"><i class="bi bi-search"></i> {{ t('Search') }}</button></div>
+</form>
+<div class="card"><div class="table-scroll"><table class="table align-middle">
+  <thead><tr><th>{{ t('User') }}</th><th>{{ t('Role') }}</th><th>{{ t('University') }}</th><th>{{ t('Tests') }}</th><th>{{ t('Latest risk') }}</th><th>{{ t('Status') }}</th><th>{{ t('Joined') }}</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}{% set last = latest.get(u.id) %}
+    <tr>
+      <td><div class="d-flex align-items-center gap-2"><span class="avatar">{{ u.initials }}</span><div><div class="fw-semibold">{{ u.name }}</div><div class="small text-muted-2">{{ u.email }}</div></div></div></td>
+      <td><span class="badge rounded-pill {{ 'text-bg-primary' if u.is_admin else 'text-bg-light border' }}">{{ t('Administrator') if u.is_admin else t('Student') }}</span></td>
+      <td class="small">{{ u.university or '—' }}</td>
+      <td>{{ u.predictions.count() }}</td>
+      <td>{% if last %}<b class="level-{{ last.level }}">{{ (last.probability * 100)|round|int }}%</b>{% else %}—{% endif %}</td>
+      <td>{% if u.active %}<span class="badge text-bg-success">{{ t('Active') }}</span>{% else %}<span class="badge text-bg-secondary">{{ t('Disabled') }}</span>{% endif %}</td>
+      <td class="small text-muted-2">{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+      <td class="text-end"><a href="{{ url_for('admin.user_detail', uid=u.id) }}" class="btn btn-sm btn-outline-secondary">{{ t('Manage') }}</a></td>
+    </tr>
+  {% else %}<tr><td colspan="8" class="text-center text-muted-2 py-4">{{ t('No users match this search.') }}</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+
+{% elif tab == 'alerts' %}
+<p class="small text-muted-2">{{ t('High-risk results from registered students. Contact the student, then mark the case as reviewed.') }}</p>
+<div class="card"><div class="table-scroll"><table class="table align-middle">
+  <thead><tr><th>{{ t('Date') }}</th><th>{{ t('Student') }}</th><th>{{ t('Risk') }}</th><th>{{ t('Suicidal thoughts') }}</th><th>{{ t('Main factor') }}</th><th>{{ t('Note') }}</th><th></th></tr></thead>
+  <tbody>
+  {% for p in alerts %}{% set top = p.contributions|selectattr('impact', 'gt', 0)|first %}
+    <tr class="{{ 'opacity-50' if p.reviewed }}">
+      <td class="small">{{ p.created_at|dt }}</td>
+      <td><a href="{{ url_for('admin.user_detail', uid=p.user.id) }}">{{ p.user.name }}</a><div class="small text-muted-2">{{ p.user.email }}</div></td>
+      <td><b class="level-high">{{ (p.probability * 100)|round|int }}%</b></td>
+      <td>{% if p.inputs.suicidal_thoughts == 'Yes' %}<span class="badge text-bg-danger">{{ t('Yes') }}</span>{% else %}{{ t('No') }}{% endif %}</td>
+      <td class="small">{{ t(top.label) if top else '—' }}</td>
+      <td colspan="2">
+        <form method="post" action="{{ url_for('admin.review_alert', pid=p.id) }}" class="d-flex gap-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input class="form-control form-control-sm" name="note" value="{{ p.note or '' }}" placeholder="{{ t('Follow-up note') }}">
+          <button class="btn btn-sm {{ 'btn-outline-secondary' if p.reviewed else 'btn-success' }} text-nowrap">{% if p.reviewed %}<i class="bi bi-arrow-counterclockwise"></i> {{ t('Reopen') }}{% else %}<i class="bi bi-check2"></i> {{ t('Reviewed') }}{% endif %}</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}<tr><td colspan="7" class="text-center text-muted-2 py-4"><i class="bi bi-emoji-smile"></i> {{ t('No high-risk alerts.') }}</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+
+{% else %}
+<div class="row g-3">
+  {% for m in messages %}
+    <div class="col-lg-6"><div class="card h-100 {{ 'border-primary' if not m.is_read }}"><div class="card-body">
+      <div class="d-flex justify-content-between"><b>{{ t(m.subject) }}</b><span class="small text-muted-2">{{ m.created_at|dt }}</span></div>
+      <div class="small text-muted-2 mb-2">{{ m.name }} · <a href="mailto:{{ m.email }}">{{ m.email }}</a></div>
+      <p class="small mb-2" style="white-space:pre-wrap">{{ m.message }}</p>
+      <form method="post" action="{{ url_for('admin.read_message', mid=m.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-outline-secondary">{{ t('Mark as unread') if m.is_read else t('Mark as read') }}</button></form>
+    </div></div></div>
+  {% else %}<div class="col-12"><div class="card p-4 text-center text-muted-2">{{ t('No messages yet.') }}</div></div>{% endfor %}
+</div>
+{% endif %}
+
+<div class="modal fade" id="createModal" tabindex="-1"><div class="modal-dialog"><form method="post" action="{{ url_for('admin.create_user') }}" class="modal-content">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="modal-header"><h5 class="modal-title">{{ t('New account') }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <div class="mb-3"><label class="form-label">{{ t('Full name') }}</label><input class="form-control" name="name" required></div>
+    <div class="mb-3"><label class="form-label">{{ t('Email') }}</label><input type="email" class="form-control" name="email" required></div>
+    <div class="mb-3"><label class="form-label">{{ t('University') }}</label><input class="form-control" name="university"></div>
+    <div class="mb-3"><label class="form-label">{{ t('Temporary password') }}</label><input type="text" class="form-control" name="password" minlength="8" required><div class="form-text">{{ t('At least 8 characters, with letters and numbers.') }}</div></div>
+    <label class="form-label">{{ t('Role') }}</label>
+    <select class="form-select" name="role"><option value="student">{{ t('Student') }}</option><option value="admin">{{ t('Administrator') }}</option></select>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ t('Cancel') }}</button><button class="btn btn-brand">{{ t('Create account') }}</button></div>
+</form></div></div>
+{% endblock %}

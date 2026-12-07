@@ -1,0 +1,18 @@
+from functools import wraps
+
+from flask import abort
+from flask_login import current_user, login_required
+
+
+def admin_required(view):
+    @wraps(view)
+    @login_required
+    def wrapper(*args, **kwargs):
+        if not current_user.is_admin:
+            abort(403)
+        return view(*args, **kwargs)
+    return wrapper
+
+
+def is_safe_next(url: str | None) -> bool:
+    return bool(url) and url.startswith("/") and not url.startswith("//")

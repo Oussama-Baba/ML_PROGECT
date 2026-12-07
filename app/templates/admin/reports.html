@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Reports') }}{% endblock %}
+{% block heading %}{{ t('Reports') }}{% endblock %}
+{% block content %}
+<h3 class="page-title">{{ t('Reports') }}</h3>
+<p class="page-sub">{{ t('Generate and export analysis reports in PDF.') }}</p>
+<div class="row g-3">
+  {% for kind, icon, title, text, facts in [
+    ('full', 'bi-journal-richtext', 'Complete report', 'Dataset analysis, model comparison and application activity in one document.', ['{:,}'.format(overview.total) ~ ' ' ~ t('students'), meta.models|length ~ ' ' ~ t('models'), activity.predictions ~ ' ' ~ t('predictions')]),
+    ('dataset', 'bi-database', 'Dataset analysis', 'Key indicators, depression rate by factor with charts, and correlations.', [overview.rate ~ '% ' ~ t('depressed'), overview.columns ~ ' ' ~ t('columns')]),
+    ('models', 'bi-cpu', 'Model performance', 'Metrics of every model, confusion matrix and most important factors.', [t('Active') ~ ': ' ~ meta.models[meta.active].name, 'F1 ' ~ (meta.models[meta.active].metrics.f1 * 100)|round(1) ~ '%']),
+    ('activity', 'bi-people', 'Activity', 'Registered students, predictions made and high-risk follow-up.', [activity.students ~ ' ' ~ t('students'), activity.high ~ ' ' ~ t('high risk')])] %}
+    <div class="col-md-6">
+      <div class="card h-100 p-4">
+        <div class="d-flex gap-3">
+          <div class="feature-icon flex-shrink-0"><i class="bi {{ icon }}"></i></div>
+          <div class="flex-grow-1">
+            <h5 class="fw-bold mb-1">{{ t(title) }}</h5>
+            <p class="small text-muted-2">{{ t(text) }}</p>
+            <div class="d-flex flex-wrap gap-1 mb-3">{% for f in facts %}<span class="badge rounded-pill text-bg-light border">{{ f }}</span>{% endfor %}</div>
+            <div class="d-flex gap-2">
+              <a href="{{ url_for('admin.report_pdf', kind=kind) }}" class="btn btn-brand btn-sm"><i class="bi bi-download"></i> {{ t('Download PDF') }}</a>
+              <a href="{{ url_for('admin.report_pdf', kind=kind, view=1) }}" target="_blank" class="btn btn-outline-secondary btn-sm"><i class="bi bi-eye"></i> {{ t('Preview') }}</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+  <div class="col-12">
+    <div class="card p-4 d-flex flex-row flex-wrap align-items-center gap-3">
+      <div class="feature-icon mb-0"><i class="bi bi-filetype-csv"></i></div>
+      <div class="flex-grow-1"><h6 class="fw-bold mb-0">{{ t('Export all predictions') }}</h6><div class="small text-muted-2">{{ t('Every prediction with its answers, probability and level, as CSV for Excel.') }}</div></div>
+      <a href="{{ url_for('admin.predictions_csv') }}" class="btn btn-outline-secondary"><i class="bi bi-download"></i> CSV</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

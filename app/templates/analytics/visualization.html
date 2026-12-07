@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Data visualization') }}{% endblock %}
+{% block heading %}{{ t('Data visualization') }}{% endblock %}
+{% macro box(id, title, cls='col-lg-6', size='') %}
+  <div class="{{ cls }}"><div class="card h-100"><div class="card-header">{{ t(title) }}</div><div class="card-body"><div class="chart-box {{ size }}"><canvas id="{{ id }}"></canvas></div></div></div></div>
+{% endmacro %}
+{% block content %}
+<h3 class="page-title">{{ t('Data visualization') }}</h3>
+<p class="page-sub">{{ t('Charts, distributions and correlations from the student dataset.') }}</p>
+
+<ul class="nav nav-pills mb-3" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-factors">{{ t('Risk factors') }}</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-dist">{{ t('Distributions') }}</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-corr">{{ t('Correlations') }}</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-demo">{{ t('Demographics') }}</button></li>
+</ul>
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="tab-factors">
+    <p class="small text-muted-2">{{ t('Percentage of students who reported depression in each group. Colors go from green (low) to red (high).') }}</p>
+    <div class="row g-3">
+      {{ box('c_sleep', 'Sleep duration') }}
+      {{ box('c_diet', 'Dietary habits') }}
+      {{ box('c_pressure', 'Academic pressure (1-5)') }}
+      {{ box('c_fin', 'Financial stress (1-5)') }}
+      {{ box('c_sat', 'Study satisfaction (1-5)') }}
+      {{ box('c_hours', 'Study hours per day') }}
+      {{ box('c_suic', 'Suicidal thoughts', 'col-lg-6', 'sm') }}
+      {{ box('c_fam', 'Family history of mental illness', 'col-lg-6', 'sm') }}
+    </div>
+  </div>
+  <div class="tab-pane fade" id="tab-dist">
+    <div class="row g-3">
+      {{ box('d_age', 'Age distribution by class', 'col-12') }}
+      {{ box('d_cgpa', 'CGPA distribution by class', 'col-12') }}
+    </div>
+  </div>
+  <div class="tab-pane fade" id="tab-corr">
+    <div class="row g-3">
+      <div class="col-12"><div class="card"><div class="card-header">{{ t('Correlation matrix') }}</div>
+        <div class="card-body table-scroll"><table class="table table-sm heat" id="heat"></table>
+        <p class="small text-muted-2 mb-0">{{ t('Pearson correlation between -1 and +1. Red = moves together, blue = moves in opposite directions.') }}</p></div></div></div>
+      {{ box('c_target', 'Correlation with depression', 'col-12', 'lg') }}
+    </div>
+  </div>
+  <div class="tab-pane fade" id="tab-demo">
+    <div class="row g-3">
+      {{ box('g_gender', 'Gender', 'col-lg-4') }}
+      {{ box('g_age', 'Age group', 'col-lg-4') }}
+      {{ box('g_degree', 'Degree level', 'col-lg-4') }}
+      {{ box('g_cgpa', 'CGPA group', 'col-lg-6') }}
+      {{ box('g_city', 'Top 15 cities by depression rate', 'col-lg-6', 'lg') }}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const S = {{ stats|tojson }}, R = S.rate_by;
+const short = l => l.replace(' hours', 'h').replace('Less than ', '<').replace('More than ', '>');
+rateChart('c_sleep', R.sleep_duration.labels.map(short), R.sleep_duration.rate);
+rateChart('c_diet', R.dietary_habits.labels, R.dietary_habits.rate);
+rateChart('c_pressure', R.academic_pressure.labels, R.academic_pressure.rate);
+rateChart('c_fin', R.financial_stress.labels, R.financial_stress.rate);
+rateChart('c_sat', R.study_satisfaction.labels, R.study_satisfaction.rate);
+rateChart('c_hours', R.hours_group.labels.map(l => l + 'h'), R.hours_group.rate);
+rateChart('c_suic', R.suicidal_thoughts.labels, R.suicidal_thoughts.rate, { horizontal: true });
+rateChart('c_fam', R.family_history.labels, R.family_history.rate, { horizontal: true });
+rateChart('g_gender', R.gender.labels, R.gender.rate);
+rateChart('g_age', R.age_group.labels, R.age_group.rate);
+rateChart('g_degree', R.degree_level.labels, R.degree_level.rate);
+rateChart('g_cgpa', R.cgpa_group.labels, R.cgpa_group.rate);
+rateChart('g_city', S.city.labels, S.city.rate, { horizontal: true });
+
+const lbl = {{ [t('Depressed'), t('Not depressed')]|tojson }};
+function histChart(id, h) {
+  new Chart(document.getElementById(id), { type: 'bar', data: { labels: h.labels, datasets: [
+    { label: lbl[0], data: h.depressed, backgroundColor: 'rgba(220,38,38,.75)', borderRadius: 4 },
+    { label: lbl[1], data: h.not_depressed, backgroundColor: 'rgba(22,163,74,.75)', borderRadius: 4 }] },
+    options: { plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true } } } });
+}
+histChart('d_age', S.hist.age); histChart('d_cgpa', S.hist.cgpa);
+
+const ct = S.correlation.target;
+new Chart(c_target, { type: 'bar', data: { labels: ct.map(c => tl(c.label)), datasets: [{ data: ct.map(c => c.value), backgroundColor: ct.map(c => c.value > 0 ? '#dc2626' : '#16a34a'), borderRadius: 6 }] },
+  options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { min: -0.6, max: 0.6 } } } });
+
+// Heatmap table
+const C = S.correlation, heat = document.getElementById('heat');
+C.labels = C.labels.map(tl);
+const cell = v => { const a = Math.min(1, Math.abs(v)); const c = v >= 0 ? `rgba(220,38,38,${a})` : `rgba(37,99,235,${a})`; return `<td style="background:${c};color:${a > .5 ? '#fff' : 'inherit'}">${v.toFixed(2)}</td>`; };
+heat.innerHTML = '<tr><th></th>' + C.labels.map(l => `<th style="writing-mode:vertical-rl;transform:rotate(180deg);font-size:.68rem">${l}</th>`).join('') + '</tr>' +
+  C.matrix.map((row, i) => `<tr><th class="text-nowrap" style="font-size:.72rem">${C.labels[i]}</th>${row.map(cell).join('')}</tr>`).join('');
+</script>
+{% endblock %}

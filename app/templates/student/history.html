@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Prediction history') }}{% endblock %}
+{% block heading %}{{ t('Prediction history') }}{% endblock %}
+{% block content %}
+{% set level_text = {'low': 'Low risk', 'moderate': 'Moderate risk', 'high': 'High risk'} %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+  <div><h3 class="page-title">{{ t('Prediction history') }}</h3><p class="page-sub">{{ t('All your previous results, from newest to oldest.') }}</p></div>
+  {% if preds %}
+  <form method="post" action="{{ url_for('student.clear_history') }}" onsubmit="return confirm({{ t('Delete your whole history? This cannot be undone.')|tojson }})">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i> {{ t('Clear history') }}</button>
+  </form>
+  {% endif %}
+</div>
+{% if not current_user.save_history %}
+  <div class="alert alert-warning small"><i class="bi bi-pause-circle"></i> {{ t('History is turned off: new results are not saved.') }} <a href="{{ url_for('student.settings') }}">{{ t('Settings') }}</a></div>
+{% endif %}
+
+{% if preds %}
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card stat-card"><div class="stat-icon"><i class="bi bi-ui-checks"></i></div><div><div class="stat-value">{{ preds|length }}</div><div class="stat-label">{{ t('Tests taken') }}</div></div></div></div>
+  <div class="col-md-4"><div class="card stat-card"><div class="stat-icon"><i class="bi bi-activity"></i></div><div><div class="stat-value level-{{ preds[0].level }}">{{ (preds[0].probability * 100)|round|int }}%</div><div class="stat-label">{{ t('Latest risk') }}</div></div></div></div>
+  {% set first = preds[-1].probability %}{% set diff = ((preds[0].probability - first) * 100)|round|int %}
+  <div class="col-md-4"><div class="card stat-card"><div class="stat-icon"><i class="bi bi-arrow-down-up"></i></div><div><div class="stat-value {{ 'text-danger' if diff > 0 else 'text-success' if diff < 0 else '' }}">{{ '%+d'|format(diff) }} pts</div><div class="stat-label">{{ t('Change since first test') }}</div></div></div></div>
+</div>
+{% if chart|length > 1 %}
+<div class="card mb-3"><div class="card-header">{{ t('Risk over time') }}</div><div class="card-body"><div class="chart-box sm"><canvas id="trend"></canvas></div></div></div>
+{% endif %}
+<div class="card">
+  <div class="table-scroll">
+    <table class="table align-middle">
+      <thead><tr><th>#</th><th>{{ t('Date') }}</th><th>{{ t('Risk') }}</th><th>{{ t('Level') }}</th><th>{{ t('Main factor') }}</th><th>{{ t('Model') }}</th><th></th></tr></thead>
+      <tbody>
+      {% for p in preds %}
+        {% set top = p.contributions|selectattr('impact', 'gt', 0)|first %}
+        <tr>
+          <td class="text-muted-2">{{ p.id }}</td>
+          <td>{{ p.created_at|dt }}</td>
+          <td style="min-width:140px"><div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1" style="height:6px"><div class="progress-bar" style="width:{{ p.probability * 100 }}%;background:var(--{{ {'low':'ok','moderate':'mid','high':'bad'}[p.level] }})"></div></div><b>{{ (p.probability * 100)|round|int }}%</b></div></td>
+          <td><span class="badge rounded-pill bg-level-{{ p.level }}">{{ t(level_text[p.level]) }}</span></td>
+          <td class="small">{{ t(top.label) if top else '—' }}</td>
+          <td class="small text-muted-2">{{ p.model_name }}</td>
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('student.result', pid=p.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a>
+            <a href="{{ url_for('student.result_pdf', pid=p.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download"></i></a>
+            <form method="post" action="{{ url_for('student.delete_prediction', pid=p.id) }}" class="d-inline" onsubmit="return confirm({{ t('Delete this result?')|tojson }})">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card p-5 text-center">
+  <i class="bi bi-clock-history fs-1 text-muted-2"></i>
+  <h5 class="mt-2">{{ t('Take your first test') }}</h5>
+  <p class="text-muted-2">{{ t('Your results will appear here so you can follow your progress.') }}</p>
+  <div><a href="{{ url_for('student.questionnaire') }}" class="btn btn-brand">{{ t('Take the test') }}</a></div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if chart|length > 1 %}
+<script>
+const hist = {{ chart|tojson }};
+new Chart(document.getElementById('trend'), {
+  type: 'line',
+  data: { labels: hist.map(h => h.date), datasets: [{ data: hist.map(h => h.prob), borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,.12)', fill: true, tension: .35, pointRadius: 4 }] },
+  options: { plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 100, ticks: { callback: v => v + '%' } } } }
+});
+</script>
+{% endif %}
+{% endblock %}

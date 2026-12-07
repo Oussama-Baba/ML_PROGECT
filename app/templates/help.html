@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Help & support') }}{% endblock %}
+{% block heading %}{{ t('Help & support') }}{% endblock %}
+{% block content %}
+<h3 class="page-title">{{ t('Help & support') }}</h3>
+<p class="page-sub">{{ t('FAQs, instructions and contact information.') }}</p>
+<div class="card crisis p-3 mb-3">
+  <div class="d-flex gap-3 align-items-center"><i class="bi bi-telephone-fill text-danger fs-3"></i>
+    <div><b>{{ t('Need help now?') }}</b> <span class="small">{{ t(helpline) }}</span></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-signpost-2"></i> {{ t('How to use MindScope') }}</div>
+      <div class="card-body">
+        <ol class="mb-0">
+          <li class="mb-1">{{ t('Create an account (or continue as a guest).') }}</li>
+          <li class="mb-1">{{ t('Open the Questionnaire and answer the 3 short steps.') }}</li>
+          <li class="mb-1">{{ t('Read your result: risk level, explanation and personal advice.') }}</li>
+          <li class="mb-1">{{ t('Use the what-if simulator to see which habits make the biggest difference.') }}</li>
+          <li>{{ t('Retake the test every few weeks and follow your progress in Prediction history.') }}</li>
+        </ol>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><i class="bi bi-question-circle"></i> {{ t('Frequently asked questions') }}</div>
+      <div class="accordion accordion-flush" id="faq">
+        {% for q, a in faq %}
+          <div class="accordion-item">
+            <h2 class="accordion-header"><button class="accordion-button {% if not loop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#f{{ loop.index }}">{{ t(q) }}</button></h2>
+            <div id="f{{ loop.index }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}" data-bs-parent="#faq"><div class="accordion-body small">{{ t(a) }}</div></div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-envelope"></i> {{ t('Contact the support team') }}</div>
+      <form method="post" class="card-body">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3"><label class="form-label">{{ t('Name') }}</label><input class="form-control" name="name" value="{{ current_user.name if current_user.is_authenticated else '' }}" required></div>
+        <div class="mb-3"><label class="form-label">{{ t('Email') }}</label><input type="email" class="form-control" name="email" value="{{ current_user.email if current_user.is_authenticated else '' }}" required></div>
+        <div class="mb-3"><label class="form-label">{{ t('Subject') }}</label>
+          <select class="form-select" name="subject">{% for s in ['Question about my result', 'Technical problem', 'Privacy and my data', 'Other'] %}<option value="{{ s }}">{{ t(s) }}</option>{% endfor %}</select></div>
+        <div class="mb-3"><label class="form-label">{{ t('Message') }}</label><textarea class="form-control" name="message" rows="5" minlength="10" required></textarea></div>
+        <button class="btn btn-brand w-100"><i class="bi bi-send"></i> {{ t('Send message') }}</button>
+        <p class="small text-muted-2 mt-3 mb-0"><i class="bi bi-envelope-at"></i> {{ support_email }}</p>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Home') }}{% endblock %}
+{% block heading %}{{ t('Home') }}{% endblock %}
+{% block content %}
+<section class="hero mb-4">
+  <div class="row align-items-center g-4 position-relative" style="z-index:1">
+    <div class="col-lg-7">
+      <span class="badge rounded-pill bg-light text-dark mb-3"><i class="bi bi-stars"></i> {{ t('Machine learning for student well-being') }}</span>
+      <h1>{{ t('Understand student depression risk, early.') }}</h1>
+      <p class="lead opacity-75 mb-4">{{ t('Answer 12 short questions about your studies, sleep and lifestyle. Our model estimates your risk and explains what influences it most.') }}</p>
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ url_for('student.questionnaire') }}" class="btn btn-light btn-lg fw-semibold"><i class="bi bi-ui-checks"></i> {{ t('Take the test') }}</a>
+        {% if not current_user.is_authenticated %}
+          <a href="{{ url_for('auth.register') }}" class="btn btn-outline-light btn-lg">{{ t('Create account') }}</a>
+        {% else %}
+          <a href="{{ url_for('analytics.dashboard') }}" class="btn btn-outline-light btn-lg">{{ t('Dashboard') }}</a>
+        {% endif %}
+      </div>
+      <p class="small mt-3 mb-0 opacity-75"><i class="bi bi-clock"></i> {{ t('About 2 minutes') }} · <i class="bi bi-incognito"></i> {{ t('No account needed') }}</p>
+    </div>
+    <div class="col-lg-5">
+      <div class="row g-3">
+        {% for icon, value, label in [
+          ('bi-people', '{:,}'.format(stats.total), 'students analysed'),
+          ('bi-activity', stats.rate ~ '%', 'reported depression'),
+          ('bi-bullseye', (accuracy * 100)|round(1) ~ '%' if accuracy else '—', 'model accuracy'),
+          ('bi-moon-stars', stats.avg_sleep ~ ' h', 'average sleep')] %}
+          <div class="col-6">
+            <div class="p-3 rounded-4" style="background:rgba(255,255,255,.14)">
+              <i class="bi {{ icon }} fs-4"></i>
+              <div class="fs-3 fw-bold">{{ value }}</div>
+              <div class="small opacity-75">{{ t(label) }}</div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<h4 class="fw-bold mb-3">{{ t('Project objectives') }}</h4>
+<div class="row g-3 mb-4">
+  {% for icon, title, text in [
+    ('bi-search-heart', 'Detect early', 'Spot students who may be at risk before problems grow.'),
+    ('bi-lightbulb', 'Explain clearly', 'Show which factors raise or lower each prediction, not only a number.'),
+    ('bi-hand-thumbs-up', 'Guide to action', 'Give personal advice and point students to real support.'),
+    ('bi-bar-chart-line', 'Inform decisions', 'Give universities statistics to improve student support programs.')] %}
+    <div class="col-md-6 col-xl-3">
+      <div class="card h-100 p-3">
+        <div class="feature-icon"><i class="bi {{ icon }}"></i></div>
+        <h6 class="fw-bold">{{ t(title) }}</h6>
+        <p class="small text-muted-2 mb-0">{{ t(text) }}</p>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<h4 class="fw-bold mb-3">{{ t('How it works') }}</h4>
+<div class="row g-3 mb-4">
+  {% for n, title, text in [
+    (1, 'Answer the questionnaire', 'Studies, sleep, diet, stress and family history.'),
+    (2, 'The model analyses', 'A model trained on 27,000+ student records estimates your risk.'),
+    (3, 'Read your explanation', 'See the factors that influence your result the most.'),
+    (4, 'Try the simulator', 'Change your habits in the what-if simulator and watch the risk change.')] %}
+    <div class="col-md-6 col-xl-3">
+      <div class="card h-100 p-3">
+        <div class="d-flex align-items-center gap-2 mb-2"><span class="avatar">{{ n }}</span><h6 class="fw-bold mb-0">{{ t(title) }}</h6></div>
+        <p class="small text-muted-2 mb-0">{{ t(text) }}</p>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<h4 class="fw-bold mb-3">{{ t('Quick navigation') }}</h4>
+<div class="row g-3">
+  {% for ep, icon, label in [
+    ('student.questionnaire', 'bi-ui-checks', 'Questionnaire'), ('analytics.dashboard', 'bi-speedometer2', 'Dashboard'),
+    ('analytics.visualization', 'bi-bar-chart-line', 'Data visualization'), ('analytics.performance', 'bi-graph-up-arrow', 'Model performance'),
+    ('main.about', 'bi-info-circle', 'About'), ('main.help_page', 'bi-life-preserver', 'Help & support')] %}
+    <div class="col-6 col-md-4 col-xl-2">
+      <a href="{{ url_for(ep) }}" class="card p-3 text-center text-decoration-none text-body h-100">
+        <i class="bi {{ icon }} fs-3" style="color:var(--brand)"></i><div class="small fw-semibold mt-1">{{ t(label) }}</div>
+      </a>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

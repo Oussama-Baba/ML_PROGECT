@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ code }}{% endblock %}
+{% block content %}
+{% set msgs = {400: 'The request was invalid.', 403: "You don't have access to this page.", 404: "This page doesn't exist.", 500: 'Something went wrong on our side.'} %}
+<div class="card p-5 text-center mx-auto" style="max-width:520px">
+  <div class="display-4 fw-bold" style="color:var(--brand)">{{ code }}</div>
+  <p class="mt-2">{{ t(msgs[code]) }}</p>
+  {% if code == 400 and error.description %}<p class="small text-muted-2">{{ t(error.description) }}</p>{% endif %}
+  <div><a href="{{ url_for('main.home') }}" class="btn btn-brand">{{ t('Back to home') }}</a></div>
+</div>
+{% endblock %}

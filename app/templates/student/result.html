@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Prediction result') }}{% endblock %}
+{% block heading %}{{ t('Prediction result') }}{% endblock %}
+{% block content %}
+{% set inp = p.inputs %}
+{% set level_text = {'low': 'Low risk', 'moderate': 'Moderate risk', 'high': 'High risk'} %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h3 class="page-title">{{ t('Your result') }}</h3>
+    <div class="page-sub mb-0">{{ p.created_at|dt }} · {{ t('Model') }}: {{ p.model_name }}{% if p.id == 0 %} · <i class="bi bi-incognito"></i> {{ t('Not saved (guest)') }}{% endif %}</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('student.result_pdf', pid=p.id) }}" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-pdf"></i> {{ t('Download PDF') }}</a>
+    <a href="{{ url_for('student.questionnaire') }}" class="btn btn-brand"><i class="bi bi-arrow-repeat"></i> {{ t('New test') }}</a>
+  </div>
+</div>
+
+{% if p.needs_attention %}
+<div class="card crisis p-3 mb-3">
+  <div class="d-flex gap-3">
+    <i class="bi bi-heart-pulse-fill text-danger fs-2"></i>
+    <div>
+      <h6 class="fw-bold mb-1">{{ t("You don't have to face this alone") }}</h6>
+      <p class="mb-1 small">{{ t(helpline) }}</p>
+      <p class="mb-0 small text-muted-2">{{ t('Talking to a friend, a family member or a counselor is a strong first step.') }} <a href="{{ url_for('main.help_page') }}">{{ t('Help & support') }}</a></p>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card p-4 h-100 text-center">
+      <div class="gauge-wrap"><canvas id="gauge"></canvas>
+        <div class="gauge-value"><div class="num level-{{ p.level }}">{{ (p.probability * 100)|round|int }}%</div></div>
+      </div>
+      <div class="mt-2"><span class="badge rounded-pill fs-6 px-3 py-2 bg-level-{{ p.level }}">{{ t(level_text[p.level]) }}</span></div>
+      <p class="small text-muted-2 mt-3 mb-1">{{ t('Predicted class') }}: <b>{{ t('Depression likely') if p.label else t('Depression unlikely') }}</b></p>
+      <p class="small text-muted-2 mb-0">{{ t('Estimated probability that your profile matches students who reported depression.') }}</p>
+      <hr>
+      <div class="d-flex justify-content-between small"><span class="level-low">● {{ t('Low') }} &lt;35%</span><span class="level-moderate">● {{ t('Moderate') }}</span><span class="level-high">● {{ t('High') }} ≥{{ (threshold * 100)|int }}%</span></div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-lightbulb"></i> {{ t('Explanation: what influenced your result') }}</div>
+      <div class="card-body">
+        <p class="small text-muted-2">{{ t('Compared with a typical student. Red bars raise your risk, green bars lower it.') }}</p>
+        {% set contribs = p.contributions[:8] %}
+        {% set mx = (contribs|map(attribute='impact')|map('abs')|max) if contribs else 1 %}
+        {% for c in contribs %}
+          <div class="impact-row">
+            <span>{{ t(c.label) }} {% if c.modifiable %}<i class="bi bi-pencil-square text-muted-2" title="{{ t('You can change this') }}"></i>{% endif %}</span>
+            <div class="impact-track"><div class="impact-bar {{ 'up' if c.impact > 0 else 'down' }}" style="width: {{ (c.impact|abs / mx * 50)|round(1) }}%"></div></div>
+            <span class="text-end fw-semibold {{ 'text-danger' if c.impact > 0 else 'text-success' }}">{{ '%+d'|format(((c.share if c.share is defined else c.impact) * 100)|round|int) }}%</span>
+          </div>
+        {% else %}
+          <p class="text-muted-2">{{ t('Your answers are close to a typical student profile.') }}</p>
+        {% endfor %}
+        <p class="small text-muted-2 mb-0 mt-2"><i class="bi bi-pencil-square"></i> = {{ t('factor you can act on') }}. {{ t('Percentages show each factor’s share of the total influence.') }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between"><span><i class="bi bi-sliders"></i> {{ t('What-if simulator') }}</span><span class="badge text-bg-light">{{ t('Live') }}</span></div>
+      <div class="card-body">
+        <p class="small text-muted-2">{{ t('Change your habits and see how the estimated risk would change.') }}</p>
+        <div class="row g-3" id="whatif">
+          <div class="col-md-6"><label class="form-label small fw-semibold">{{ t('Sleep') }}</label>
+            <select class="form-select form-select-sm" data-k="sleep_duration">{% for o in choices.sleep_duration %}<option value="{{ o }}" {% if inp.sleep_duration == o %}selected{% endif %}>{{ t(o) }}</option>{% endfor %}</select></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">{{ t('Dietary habits') }}</label>
+            <select class="form-select form-select-sm" data-k="dietary_habits">{% for o in choices.dietary_habits %}<option value="{{ o }}" {% if inp.dietary_habits == o %}selected{% endif %}>{{ t(o) }}</option>{% endfor %}</select></div>
+          {% for k, label, lo, hi in [('academic_pressure', 'Academic pressure', 1, 5), ('financial_stress', 'Financial stress', 1, 5), ('study_satisfaction', 'Study satisfaction', 1, 5), ('study_hours', 'Study hours per day', 0, 12)] %}
+            <div class="col-md-6"><label class="form-label small fw-semibold">{{ t(label) }}: <span id="out_{{ k }}">{{ inp[k]|int }}</span></label>
+              <input type="range" class="form-range" min="{{ lo }}" max="{{ hi }}" step="1" value="{{ inp[k]|int }}" data-k="{{ k }}"></div>
+          {% endfor %}
+        </div>
+        <div class="d-flex align-items-center gap-3 p-3 rounded-3 mt-2" style="background:var(--brand-soft)">
+          <div><div class="small text-muted-2">{{ t('Now') }}</div><div class="fs-4 fw-bold level-{{ p.level }}">{{ (p.probability * 100)|round|int }}%</div></div>
+          <i class="bi bi-arrow-right fs-4"></i>
+          <div><div class="small text-muted-2">{{ t('Simulated') }}</div><div class="fs-4 fw-bold" id="simProb">{{ (p.probability * 100)|round|int }}%</div></div>
+          <div class="ms-auto text-end"><div class="small text-muted-2">{{ t('Change') }}</div><div class="whatif-delta fs-5" id="simDelta">0</div></div>
+        </div>
+        <button class="btn btn-sm btn-link px-0 mt-2" id="resetSim"><i class="bi bi-arrow-counterclockwise"></i> {{ t('Reset') }}</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-heart"></i> {{ t('Personal advice') }}</div>
+      <div class="card-body">
+        {% for tip in tips %}
+          <div class="tip"><i class="bi {{ tip.icon }}"></i><div><div class="fw-semibold small">{{ t(tip.title) }}</div><div class="small text-muted-2">{{ t(tip.text) }}</div></div></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  {% if history|length > 1 %}
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-graph-up"></i> {{ t('Your progress over time') }}</div>
+      <div class="card-body"><div class="chart-box sm"><canvas id="trend"></canvas></div></div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-list-check"></i> {{ t('Your answers') }}</div>
+      <div class="card-body">
+        <div class="row row-cols-2 row-cols-md-4 g-2 small">
+          {% for label, k in [('Gender','gender'),('Age','age'),('Degree','degree'),('CGPA','cgpa'),('Academic pressure','academic_pressure'),('Study satisfaction','study_satisfaction'),('Study hours per day','study_hours'),('Financial stress','financial_stress'),('Sleep','sleep_duration'),('Dietary habits','dietary_habits'),('Family history of mental illness','family_history'),('Suicidal thoughts','suicidal_thoughts')] %}
+            <div class="col"><div class="text-muted-2">{{ t(label) }}</div><div class="fw-semibold">{{ t(inp[k]|string) }}</div></div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const prob = {{ p.probability }}, level = {{ p.level|tojson }};
+new Chart(document.getElementById('gauge'), {
+  type: 'doughnut',
+  data: { datasets: [{ data: [prob * 100, 100 - prob * 100], backgroundColor: [RISK[level], Chart.defaults.borderColor], borderWidth: 0 }] },
+  options: { rotation: -90, circumference: 180, cutout: '78%', plugins: { legend: { display: false }, tooltip: { enabled: false } } }
+});
+{% if history|length > 1 %}
+const hist = {{ history|tojson }};
+new Chart(document.getElementById('trend'), {
+  type: 'line',
+  data: { labels: hist.map(h => h.date), datasets: [{ label: {{ t('Risk')|tojson }}, data: hist.map(h => h.prob), borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,.12)', fill: true, tension: .35, pointRadius: 4 }] },
+  options: { plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 100, ticks: { callback: v => v + '%' } } } }
+});
+{% endif %}
+// What-if simulator
+const base = {{ p.inputs|tojson }};
+const ctrls = [...document.querySelectorAll('#whatif [data-k]')];
+let timer;
+function simulate() {
+  const answers = { ...base };
+  ctrls.forEach(c => { answers[c.dataset.k] = c.value; const o = document.getElementById('out_' + c.dataset.k); if (o) o.textContent = c.value; });
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    const r = await fetch('{{ url_for("student.what_if") }}', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF }, body: JSON.stringify(answers) });
+    if (!r.ok) return;
+    const d = await r.json();
+    const now = Math.round(d.probability * 100), delta = now - Math.round(prob * 100);
+    simProb.textContent = now + '%'; simProb.className = 'fs-4 fw-bold level-' + d.level;
+    simDelta.textContent = (delta > 0 ? '+' : '') + delta + ' pts';
+    simDelta.className = 'whatif-delta fs-5 ' + (delta > 0 ? 'text-danger' : delta < 0 ? 'text-success' : '');
+  }, 150);
+}
+ctrls.forEach(c => c.addEventListener('input', simulate));
+resetSim.onclick = () => { ctrls.forEach(c => c.value = base[c.dataset.k]); simulate(); };
+</script>
+{% endblock %}

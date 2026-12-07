@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Dataset management') }}{% endblock %}
+{% block heading %}{{ t('Dataset management') }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+  <div><h3 class="page-title">{{ t('Dataset management') }}</h3><p class="page-sub">{{ t('Import, inspect and manage the dataset.') }}</p></div>
+  <div class="d-flex gap-2 flex-wrap">
+    <div class="dropdown"><button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-download"></i> {{ t('Download') }}</button>
+      <ul class="dropdown-menu dropdown-menu-end"><li><a class="dropdown-item" href="{{ url_for('admin.download_dataset') }}">{{ t('Raw dataset (CSV)') }}</a></li><li><a class="dropdown-item" href="{{ url_for('admin.download_dataset', which='clean') }}">{{ t('Cleaned dataset (CSV)') }}</a></li></ul></div>
+    <button class="btn btn-brand" data-bs-toggle="modal" data-bs-target="#uploadModal"><i class="bi bi-upload"></i> {{ t('Import CSV') }}</button>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  {% for icon, value, label in [('bi-list-ol', '{:,}'.format(info.rows), 'Rows'), ('bi-layout-three-columns', info.cols, 'Columns'), ('bi-question-diamond', info.missing, 'Missing values'), ('bi-files', info.duplicates, 'Duplicate rows'), ('bi-hdd', info.size_kb ~ ' KB', 'File size'), ('bi-check2-circle', '{:,}'.format(cleaning.rows_after), 'Rows after cleaning')] %}
+    <div class="col-6 col-md-4 col-xl-2"><div class="card stat-card h-100"><div class="stat-icon"><i class="bi {{ icon }}"></i></div><div><div class="stat-value fs-5">{{ value }}</div><div class="stat-label">{{ t(label) }}</div></div></div></div>
+  {% endfor %}
+</div>
+<div class="alert {{ 'alert-light border' if info.is_original else 'alert-warning' }} small d-flex align-items-center gap-2">
+  <i class="bi bi-info-circle"></i>
+  <span>{{ t('Last modified') }}: {{ info.modified|dt }} — {{ t('This is the original dataset.') if info.is_original else t('This dataset was modified.') }}</span>
+  {% if not info.is_original %}
+    <form method="post" action="{{ url_for('admin.restore_dataset') }}" class="ms-auto" onsubmit="return confirm({{ t('Replace the current dataset with the original one? A backup copy is kept.')|tojson }})">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-secondary">{{ t('Restore original') }}</button></form>
+  {% endif %}
+  <a href="{{ url_for('admin.models') }}" class="{{ 'ms-auto' if info.is_original }} btn btn-sm btn-outline-secondary"><i class="bi bi-cpu"></i> {{ t('Retrain models') }}</a>
+</div>
+
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#t-data">{{ t('Data preview') }}</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#t-cols">{{ t('Column summary') }}</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#t-clean">{{ t('Cleaning report') }}</button></li>
+</ul>
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="t-data">
+    <form class="row g-2 mb-3">
+      <div class="col-md-6"><input class="form-control" name="q" value="{{ q }}" placeholder="{{ t('Search any value (city, degree…)') }}"></div>
+      <div class="col-md-3"><select class="form-select" name="target"><option value="">{{ t('All students') }}</option><option value="1" {% if target == '1' %}selected{% endif %}>{{ t('Depressed') }} (1)</option><option value="0" {% if target == '0' %}selected{% endif %}>{{ t('Not depressed') }} (0)</option></select></div>
+      <div class="col-md-3"><button class="btn btn-outline-secondary w-100"><i class="bi bi-funnel"></i> {{ t('Filter') }}</button></div>
+    </form>
+    <div class="card"><div class="table-scroll"><table class="table table-sm table-hover data-table">
+      <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for r in rows %}<tr>{% for c in columns %}<td>{% if c == 'Depression' %}<span class="badge {{ 'text-bg-danger' if r[c] == 1 else 'text-bg-success' }}">{{ r[c] }}</span>{% else %}{{ r[c] }}{% endif %}</td>{% endfor %}</tr>
+      {% else %}<tr><td colspan="{{ columns|length }}" class="text-center text-muted-2 py-4">{{ t('No rows match this filter.') }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <div class="card-footer bg-transparent d-flex justify-content-between align-items-center small">
+      <span class="text-muted-2">{{ '{:,}'.format(total) }} {{ t('rows') }} · {{ t('Page') }} {{ page }} / {{ pages }}</span>
+      <div class="btn-group">
+        {% set args = {'q': q, 'target': target} %}
+        <a class="btn btn-sm btn-outline-secondary {% if page == 1 %}disabled{% endif %}" href="{{ url_for('admin.dataset', page=1, **args) }}"><i class="bi bi-chevron-double-left"></i></a>
+        <a class="btn btn-sm btn-outline-secondary {% if page == 1 %}disabled{% endif %}" href="{{ url_for('admin.dataset', page=page - 1, **args) }}"><i class="bi bi-chevron-left"></i></a>
+        <a class="btn btn-sm btn-outline-secondary {% if page == pages %}disabled{% endif %}" href="{{ url_for('admin.dataset', page=page + 1, **args) }}"><i class="bi bi-chevron-right"></i></a>
+        <a class="btn btn-sm btn-outline-secondary {% if page == pages %}disabled{% endif %}" href="{{ url_for('admin.dataset', page=pages, **args) }}"><i class="bi bi-chevron-double-right"></i></a>
+      </div>
+    </div></div>
+  </div>
+  <div class="tab-pane fade" id="t-cols">
+    <div class="card"><div class="table-scroll"><table class="table table-sm align-middle">
+      <thead><tr><th>{{ t('Column') }}</th><th>{{ t('Type') }}</th><th>{{ t('Missing values') }}</th><th>{{ t('Unique') }}</th><th>Min</th><th>Max</th><th>{{ t('Mean') }}</th><th>{{ t('Examples') }}</th></tr></thead>
+      <tbody>{% for c in summary %}<tr>
+        <td class="fw-semibold small">{{ c.name }}</td><td><span class="badge {{ 'text-bg-primary' if c.type == 'numeric' else 'text-bg-light border' }}">{{ t(c.type) }}</span></td>
+        <td class="{{ 'text-danger fw-bold' if c.missing }}">{{ c.missing }}</td><td>{{ c.unique }}</td>
+        <td>{{ c.min if c.min is not none else '—' }}</td><td>{{ c.max if c.max is not none else '—' }}</td><td>{{ c.mean if c.mean is not none else '—' }}</td>
+        <td class="small text-muted-2 text-truncate" style="max-width:260px">{{ c.sample }}</td></tr>{% endfor %}</tbody>
+    </table></div></div>
+  </div>
+  <div class="tab-pane fade" id="t-clean">
+    <div class="card p-4">
+      <h6 class="fw-bold">{{ t('Cleaning steps applied before training') }}</h6>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item d-flex justify-content-between"><span>{{ t('Raw rows') }}</span><b>{{ '{:,}'.format(cleaning.rows_before) }}</b></li>
+        <li class="list-group-item d-flex justify-content-between"><span>{{ t('Removed: "Others" in sleep or diet') }}</span><b class="text-danger">−{{ cleaning.removed_others }}</b></li>
+        <li class="list-group-item d-flex justify-content-between"><span>{{ t('Removed: missing values') }}</span><b class="text-danger">−{{ cleaning.removed_missing }}</b></li>
+        <li class="list-group-item d-flex justify-content-between"><span>{{ t('Removed: duplicates') }}</span><b class="text-danger">−{{ cleaning.removed_duplicates }}</b></li>
+        <li class="list-group-item d-flex justify-content-between"><span class="fw-bold">{{ t('Rows used for training') }}</span><b class="text-success">{{ '{:,}'.format(cleaning.rows_after) }}</b></li>
+      </ul>
+      <p class="small text-muted-2 mt-3 mb-0">{{ t('Columns not used by the model: id, City, Profession, Work Pressure, Job Satisfaction (identifier, too many values, or almost constant).') }}</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="uploadModal" tabindex="-1"><div class="modal-dialog"><form method="post" action="{{ url_for('admin.upload_dataset') }}" enctype="multipart/form-data" class="modal-content">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="modal-header"><h5 class="modal-title">{{ t('Import CSV') }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <input type="file" class="form-control mb-3" name="file" accept=".csv" required>
+    <div class="choice-group mb-3">
+      <input type="radio" name="mode" id="m_replace" value="replace" checked><label for="m_replace">{{ t('Replace the dataset') }}</label>
+      <input type="radio" name="mode" id="m_append" value="append"><label for="m_append">{{ t('Add rows to it') }}</label>
+    </div>
+    <p class="small text-muted-2 mb-0">{{ t('The file must have the same columns as the original dataset. The current file is backed up first.') }}</p>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ t('Cancel') }}</button><button class="btn btn-brand">{{ t('Import') }}</button></div>
+</form></div></div>
+{% endblock %}

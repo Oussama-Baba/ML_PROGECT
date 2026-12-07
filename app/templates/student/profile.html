@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ t('My profile') }}{% endblock %}
+{% block heading %}{{ t('My profile') }}{% endblock %}
+{% block content %}
+{% set u = current_user %}
+<h3 class="page-title">{{ t('My profile') }}</h3>
+<p class="page-sub">{{ t('Personal information and account settings.') }}</p>
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card p-4 text-center">
+      <div class="avatar mx-auto mb-2" style="width:84px;height:84px;font-size:1.8rem">{{ u.initials }}</div>
+      <h5 class="fw-bold mb-0">{{ u.name }}</h5>
+      <div class="text-muted-2 small">{{ u.email }}</div>
+      <div class="mt-2"><span class="badge rounded-pill text-bg-primary">{{ t('Administrator') if u.is_admin else t('Student') }}</span></div>
+      <hr>
+      <div class="row text-center small">
+        <div class="col"><div class="fw-bold fs-5">{{ stats.count }}</div><div class="text-muted-2">{{ t('Tests taken') }}</div></div>
+        <div class="col"><div class="fw-bold fs-5 {% if stats.last %}level-{{ stats.last.level }}{% endif %}">{{ ((stats.last.probability * 100)|round|int ~ '%') if stats.last else '—' }}</div><div class="text-muted-2">{{ t('Latest risk') }}</div></div>
+      </div>
+      <hr>
+      <div class="small text-muted-2 text-start">
+        <div><i class="bi bi-calendar"></i> {{ t('Member since') }} {{ u.created_at.strftime('%Y-%m-%d') }}</div>
+        <div><i class="bi bi-box-arrow-in-right"></i> {{ t('Last login') }}: {{ u.last_login|dt }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-person-vcard"></i> {{ t('Personal information') }}</div>
+      <form method="post" class="card-body">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="info">
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label">{{ t('Full name') }}</label><input class="form-control" name="name" value="{{ u.name }}" required></div>
+          <div class="col-md-6"><label class="form-label">{{ t('Email') }}</label><input class="form-control" value="{{ u.email }}" disabled></div>
+          <div class="col-md-4"><label class="form-label">{{ t('Gender') }}</label>
+            <select class="form-select" name="gender"><option value="">—</option>{% for g in ['Male', 'Female'] %}<option value="{{ g }}" {% if u.gender == g %}selected{% endif %}>{{ t(g) }}</option>{% endfor %}</select></div>
+          <div class="col-md-4"><label class="form-label">{{ t('Age') }}</label><input type="number" min="16" max="60" class="form-control" name="age" value="{{ u.age or '' }}"></div>
+          <div class="col-md-4"><label class="form-label">{{ t('Phone') }}</label><input class="form-control" name="phone" value="{{ u.phone or '' }}"></div>
+          <div class="col-md-8"><label class="form-label">{{ t('University') }}</label><input class="form-control" name="university" value="{{ u.university or '' }}"></div>
+          <div class="col-md-4"><label class="form-label">{{ t('Degree') }}</label>
+            <select class="form-select" name="degree"><option value="">—</option>{% for d in degrees %}<option {% if u.degree == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+        </div>
+        <p class="small text-muted-2 mt-2 mb-0">{{ t('Gender, age and degree are used to pre-fill the questionnaire.') }}</p>
+        <button class="btn btn-brand mt-3"><i class="bi bi-check2"></i> {{ t('Save changes') }}</button>
+      </form>
+    </div>
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-key"></i> {{ t('Change password') }}</div>
+      <form method="post" class="card-body">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="password">
+        <div class="row g-3">
+          <div class="col-md-4"><label class="form-label">{{ t('Current password') }}</label><input type="password" class="form-control" name="current_password" required></div>
+          <div class="col-md-4"><label class="form-label">{{ t('New password') }}</label><input type="password" class="form-control" name="new_password" minlength="8" required></div>
+          <div class="col-md-4"><label class="form-label">{{ t('Confirm') }}</label><input type="password" class="form-control" name="confirm" required></div>
+        </div>
+        <button class="btn btn-outline-secondary mt-3">{{ t('Change password') }}</button>
+      </form>
+    </div>
+    {% if not u.is_admin %}
+    <div class="card border-danger-subtle">
+      <div class="card-header text-danger"><i class="bi bi-exclamation-octagon"></i> {{ t('Delete my account') }}</div>
+      <form method="post" class="card-body" onsubmit="return confirm({{ t('Delete your account and all your results? This cannot be undone.')|tojson }})">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete">
+        <p class="small text-muted-2">{{ t('Your account and every saved result will be deleted permanently.') }}</p>
+        <div class="d-flex gap-2"><input type="password" class="form-control" name="confirm_password" placeholder="{{ t('Current password') }}" required style="max-width:260px"><button class="btn btn-outline-danger">{{ t('Delete my account') }}</button></div>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
